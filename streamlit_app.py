@@ -125,8 +125,9 @@ section[data-testid="stFileUploader"] button {
 }
 
 div[data-testid="stVerticalBlockBorderWrapper"] {
-    border-color: #8b5cf655;
-    border-radius: 20px;
+    background: linear-gradient(145deg, #19172d, #111426);
+    border: 1px solid #8b5cf655;
+    border-radius: 18px;
 }
 
 div[data-testid="stAlert"] {
@@ -210,7 +211,7 @@ def png_bytes(array):
 
 
 # ==================================================
-# 6. IMAGE COLORIZATION
+# 6. IMAGE COLORIZATION FUNCTION
 # ==================================================
 
 def colorize_image(image, generator, device):
@@ -227,6 +228,8 @@ def colorize_image(image, generator, device):
     L = lab[:, :, 0]
 
     original_height, original_width = L.shape
+
+    # Preserve aspect ratio
 
     scale = min(
         IMAGE_SIZE / original_width,
@@ -249,6 +252,8 @@ def colorize_image(image, generator, device):
         interpolation=cv2.INTER_AREA
     )
 
+    # Create padded input
+
     input_L = np.zeros(
         (IMAGE_SIZE, IMAGE_SIZE),
         dtype=np.float32
@@ -262,6 +267,8 @@ def colorize_image(image, generator, device):
         left:left + new_width
     ] = resized_L.astype(np.float32)
 
+    # Normalize L channel
+
     input_L = (input_L / 127.5) - 1.0
 
     input_tensor = torch.from_numpy(
@@ -271,6 +278,7 @@ def colorize_image(image, generator, device):
     # Predict AB channels
 
     with torch.no_grad():
+
         predicted_AB = generator(input_tensor)
 
     predicted_AB = (
@@ -319,7 +327,7 @@ def colorize_image(image, generator, device):
         255
     )
 
-    # Reconstruct LAB
+    # Reconstruct LAB image
 
     output_LAB = np.zeros_like(lab)
 
@@ -358,49 +366,45 @@ def colorize_image(image, generator, device):
 nav1, nav2 = st.columns([3, 1])
 
 with nav1:
+
     st.markdown("## 🎨 ColorizeAI")
 
 with nav2:
+
     st.markdown(
-        "<p style='text-align:right;color:#c4b5fd;'>AI IMAGE RESTORATION</p>",
-        unsafe_allow_html=True
+        "AI IMAGE RESTORATION"
     )
 
 st.divider()
 
 
 # ==================================================
-# 8. HERO SECTION - NATIVE STREAMLIT
+# 8. HERO SECTION
+# NO HTML TAGS USED
 # ==================================================
 
 with st.container(border=True):
 
-    st.markdown("")
-    st.markdown("### ✦ POWERED BY GENERATIVE AI")
+    st.write("")
 
     st.markdown(
-        "<h1 style='text-align:center;font-size:clamp(38px,6vw,68px);'>Bring Memories<br>Back to Life.</h1>",
-        unsafe_allow_html=True
+        "✦ POWERED BY GENERATIVE AI"
     )
 
-    st.markdown(
-        """
-        <p style="text-align:center;color:#c4b5fd;font-size:17px;">
-        Restore the colors. Relive the moments.
-        </p>
-        """,
-        unsafe_allow_html=True
+    st.title(
+        "Bring Memories Back to Life."
     )
 
-    st.markdown(
-        """
-        <p style="text-align:center;color:#aaa4c1;">
-        Transform black-and-white photographs into vibrant,
-        colorful memories using deep learning and GAN technology.
-        </p>
-        """,
-        unsafe_allow_html=True
+    st.subheader(
+        "Restore the colors. Relive the moments."
     )
+
+    st.write(
+        "Transform black-and-white photographs into vibrant, "
+        "colorful memories using deep learning and GAN technology."
+    )
+
+    st.write("")
 
 
 # ==================================================
@@ -412,30 +416,39 @@ st.write("")
 m1, m2, m3 = st.columns(3)
 
 with m1:
+
     with st.container(border=True):
+
         st.markdown("## 🧠 AI")
+
         st.caption("GAN Technology")
 
 with m2:
+
     with st.container(border=True):
+
         st.markdown("## 128 × 128")
+
         st.caption("Model Input Resolution")
 
 with m3:
+
     with st.container(border=True):
+
         st.markdown("## 🌈 RGB")
+
         st.caption("Color Output")
 
 
 # ==================================================
-# 10. UPLOAD SECTION
+# 10. IMAGE UPLOAD SECTION
 # ==================================================
 
 st.write("")
 
 st.markdown("## Start Colorizing")
 
-st.markdown(
+st.caption(
     "Upload a black-and-white photograph and let AI bring it to life."
 )
 
@@ -443,7 +456,7 @@ with st.container(border=True):
 
     st.markdown("### 📸 Upload Your Photograph")
 
-    st.caption(
+    st.write(
         "Choose an image from your device to begin the transformation."
     )
 
@@ -498,7 +511,7 @@ if uploaded_file is not None:
 
             st.write("")
 
-            # BEFORE AND AFTER
+            # BEFORE AND AFTER COMPARISON
 
             st.markdown("## Your Transformation")
 
@@ -526,7 +539,7 @@ if uploaded_file is not None:
                     use_container_width=True
                 )
 
-            # DOWNLOAD RESULTS
+            # DOWNLOAD SECTION
 
             st.divider()
 
@@ -579,6 +592,7 @@ if uploaded_file is not None:
 # ==================================================
 
 st.write("")
+
 st.divider()
 
 st.markdown("## How ColorizeAI Works")
@@ -634,6 +648,7 @@ with f3:
 # ==================================================
 
 st.write("")
+
 st.divider()
 
 st.markdown("## Built With AI Technology")
@@ -645,47 +660,53 @@ st.caption(
 t1, t2, t3, t4 = st.columns(4)
 
 with t1:
+
     with st.container(border=True):
+
         st.markdown("### PyTorch")
+
         st.caption("Deep Learning")
 
 with t2:
+
     with st.container(border=True):
+
         st.markdown("### OpenCV")
+
         st.caption("Image Processing")
 
 with t3:
+
     with st.container(border=True):
+
         st.markdown("### U-Net GAN")
+
         st.caption("Neural Network")
 
 with t4:
+
     with st.container(border=True):
+
         st.markdown("### Streamlit")
+
         st.caption("Web Application")
 
 
 # ==================================================
 # 14. FOOTER
+# NO HTML TAGS USED
 # ==================================================
 
 st.write("")
+
 st.divider()
 
 with st.container(border=True):
 
-    st.markdown(
-        "<h2 style='text-align:center;color:#c4b5fd;'>🎨 ColorizeAI</h2>",
-        unsafe_allow_html=True
-    )
+    st.markdown("## 🎨 ColorizeAI")
 
-    st.markdown(
-        """
-        <p style="text-align:center;color:#aaa4c1;">
-        Bringing memories back to life with Artificial Intelligence.
-        </p>
-        """,
-        unsafe_allow_html=True
+    st.caption(
+        "Bringing memories back to life with Artificial Intelligence."
     )
 
     st.caption(
