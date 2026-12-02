@@ -43,16 +43,13 @@ st.markdown("""
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
 
-html, body, [class*="css"] {
-    font-family: 'DM Sans', sans-serif;
-}
-
 .stApp {
     background:
         radial-gradient(ellipse at 15% 5%, #25134b 0%, transparent 38%),
         radial-gradient(ellipse at 90% 35%, #171b46 0%, transparent 35%),
         #090a16;
     color: #f5f3ff;
+    font-family: 'DM Sans', sans-serif;
 }
 
 .block-container {
@@ -127,13 +124,12 @@ section[data-testid="stFileUploader"] button {
     border-radius: 15px;
 }
 
-.hero-box {
+.hero-container {
     background: linear-gradient(135deg, #1b1238, #171a39);
     border: 1px solid #8b5cf644;
     border-radius: 26px;
-    padding: 55px 25px;
+    padding: 50px 25px;
     text-align: center;
-    margin: 25px 0 35px;
 }
 
 .hero-tag {
@@ -170,7 +166,7 @@ section[data-testid="stFileUploader"] button {
     border: 1px solid #a78bfa33;
     border-radius: 18px;
     padding: 22px;
-    min-height: 185px;
+    min-height: 180px;
 }
 
 .feature-box p {
@@ -264,9 +260,7 @@ def png_bytes(array):
 
 def colorize_image(image, generator, device):
 
-    rgb = np.array(
-        image.convert("RGB")
-    )
+    rgb = np.array(image.convert("RGB"))
 
     lab = cv2.cvtColor(
         rgb,
@@ -317,10 +311,9 @@ def colorize_image(image, generator, device):
         input_L
     ).unsqueeze(0).unsqueeze(0).to(device)
 
-    # Predict AB channels
+    # Predict AB color channels
 
     with torch.no_grad():
-
         predicted_AB = generator(input_tensor)
 
     predicted_AB = (
@@ -342,7 +335,7 @@ def colorize_image(image, generator, device):
         (1, 2, 0)
     )
 
-    # Restore original dimensions
+    # Resize to original dimensions
 
     predicted_AB = cv2.resize(
         predicted_AB,
@@ -350,7 +343,7 @@ def colorize_image(image, generator, device):
         interpolation=cv2.INTER_CUBIC
     )
 
-    # Denormalize AB channels
+    # Denormalize AB
 
     predicted_AB = predicted_AB * 128.0 + 128.0
 
@@ -369,15 +362,13 @@ def colorize_image(image, generator, device):
         255
     )
 
-    # Reconstruct LAB image
+    # Reconstruct LAB
 
     output_LAB = np.zeros_like(lab)
 
     output_LAB[:, :, 0] = L
 
-    output_LAB[:, :, 1:3] = (
-        blended_AB.astype(np.uint8)
-    )
+    output_LAB[:, :, 1:3] = blended_AB.astype(np.uint8)
 
     # Convert LAB to RGB
 
@@ -386,7 +377,7 @@ def colorize_image(image, generator, device):
         cv2.COLOR_LAB2RGB
     )
 
-    # Sharpen output
+    # Sharpen image
 
     sharpened = Image.fromarray(
         colorized
@@ -408,15 +399,11 @@ def colorize_image(image, generator, device):
 nav1, nav2 = st.columns([3, 1])
 
 with nav1:
-
-    st.markdown(
-        "## 🎨 ColorizeAI"
-    )
+    st.markdown("## 🎨 ColorizeAI")
 
 with nav2:
-
     st.markdown(
-        "<p style='text-align:right;color:#c4b5fd;'>AI IMAGE RESTORATION</p>",
+        "<p style='text-align:right;color:#c4b5fd;padding-top:10px;'>AI IMAGE RESTORATION</p>",
         unsafe_allow_html=True
     )
 
@@ -428,29 +415,33 @@ st.divider()
 # ==========================================
 
 st.markdown(
-    """
-    <div class="hero-box">
-        <span class="hero-tag">
-            ✦ POWERED BY GENERATIVE AI
-        </span>
-    </div>
-    """,
+    '<div class="hero-container">',
     unsafe_allow_html=True
 )
 
 st.markdown(
-    "<h1 style='text-align:center;font-size:clamp(36px,6vw,62px);'>Bring Memories Back to Life.</h1>",
+    '<span class="hero-tag">✦ POWERED BY GENERATIVE AI</span>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    "<h1 style='font-size:clamp(36px,6vw,62px);margin-top:28px;'>Bring Memories<br>Back to Life.</h1>",
     unsafe_allow_html=True
 )
 
 st.markdown(
     """
-    <p style='text-align:center;color:#c4b5fd;font-size:17px;line-height:1.8;'>
+    <p style='color:#c4b5fd;font-size:17px;line-height:1.8;'>
         Transform black-and-white photographs into vibrant,
         colorful memories using deep learning and Generative
         Adversarial Networks.
     </p>
     """,
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '</div>',
     unsafe_allow_html=True
 )
 
@@ -498,7 +489,7 @@ with m3:
 
 
 # ==========================================
-# 10. IMAGE UPLOAD
+# 10. UPLOAD SECTION
 # ==========================================
 
 st.markdown("## Start Colorizing")
@@ -557,9 +548,7 @@ if uploaded_file is not None:
                 "Your photograph has been colorized successfully!"
             )
 
-            # ==================================
             # BEFORE AND AFTER
-            # ==================================
 
             st.markdown("## Your Transformation")
 
@@ -588,9 +577,7 @@ if uploaded_file is not None:
                     use_container_width=True
                 )
 
-            # ==================================
-            # DOWNLOAD RESULTS
-            # ==================================
+            # DOWNLOAD SECTION
 
             st.divider()
 
@@ -653,7 +640,6 @@ st.markdown(
 f1, f2, f3 = st.columns(3)
 
 with f1:
-
     st.markdown(
         """
         <div class="feature-box">
@@ -670,7 +656,6 @@ with f1:
     )
 
 with f2:
-
     st.markdown(
         """
         <div class="feature-box">
@@ -687,7 +672,6 @@ with f2:
     )
 
 with f3:
-
     st.markdown(
         """
         <div class="feature-box">
@@ -705,7 +689,7 @@ with f3:
 
 
 # ==========================================
-# 13. TECHNOLOGIES
+# 13. TECHNOLOGY SECTION
 # ==========================================
 
 st.markdown("## Built With AI Technology")
@@ -717,7 +701,7 @@ st.markdown(
 
 t1, t2, t3, t4 = st.columns(4)
 
-technology_list = [
+technologies = [
     ("PyTorch", "Deep Learning"),
     ("OpenCV", "Image Processing"),
     ("U-Net GAN", "Neural Network"),
@@ -726,11 +710,10 @@ technology_list = [
 
 for col, (name, description) in zip(
     [t1, t2, t3, t4],
-    technology_list
+    technologies
 ):
 
     with col:
-
         st.markdown(
             f"""
             <div class="metric-box">
