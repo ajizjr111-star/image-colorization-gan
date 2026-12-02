@@ -4,6 +4,7 @@ import torch
 import cv2
 import numpy as np
 import io
+import hashlib
 
 import model as model_module
 
@@ -134,17 +135,29 @@ div[data-testid="stAlert"] {
     border-radius: 12px;
 }
 
-.metric-label {
-    color: #aaa4c1;
-    font-size: 13px;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
 
 # ==================================================
-# 4. LOAD TRAINED GAN GENERATOR
+# 4. SESSION STATE INITIALIZATION
+# ==================================================
+
+if "colorized_result" not in st.session_state:
+    st.session_state.colorized_result = None
+
+if "sharpened_result" not in st.session_state:
+    st.session_state.sharpened_result = None
+
+if "processed_image_id" not in st.session_state:
+    st.session_state.processed_image_id = None
+
+if "comparison_slider" not in st.session_state:
+    st.session_state.comparison_slider = 50
+
+
+# ==================================================
+# 5. LOAD TRAINED GAN GENERATOR
 # ==================================================
 
 @st.cache_resource
@@ -174,6 +187,7 @@ def load_generator():
     unexpected_keys = sorted(checkpoint_keys - model_keys)
 
     if missing_keys or unexpected_keys:
+
         raise RuntimeError(
             f"Missing keys: {missing_keys}\n"
             f"Unexpected keys: {unexpected_keys}"
@@ -190,7 +204,7 @@ def load_generator():
 
 
 # ==================================================
-# 5. IMAGE DOWNLOAD HELPER
+# 6. IMAGE DOWNLOAD HELPER
 # ==================================================
 
 def png_bytes(array):
@@ -206,7 +220,7 @@ def png_bytes(array):
 
 
 # ==================================================
-# 6. IMAGE COLORIZATION FUNCTION
+# 7. IMAGE COLORIZATION FUNCTION
 # ==================================================
 
 def colorize_image(image, generator, device):
@@ -224,7 +238,7 @@ def colorize_image(image, generator, device):
 
     original_height, original_width = L.shape
 
-    # Preserve original aspect ratio
+    # Preserve aspect ratio
 
     scale = min(
         IMAGE_SIZE / original_width,
@@ -322,7 +336,7 @@ def colorize_image(image, generator, device):
         255
     )
 
-    # Reconstruct LAB image
+    # Reconstruct LAB
 
     output_LAB = np.zeros_like(lab)
 
@@ -355,7 +369,7 @@ def colorize_image(image, generator, device):
 
 
 # ==================================================
-# 7. NAVIGATION BAR
+# 8. NAVIGATION BAR
 # ==================================================
 
 nav1, nav2 = st.columns([3, 1])
@@ -370,16 +384,14 @@ st.divider()
 
 
 # ==================================================
-# 8. HERO SECTION
+# 9. HERO SECTION
 # ==================================================
 
 with st.container(border=True):
 
     st.write("")
 
-    st.markdown(
-        "✦ POWERED BY GENERATIVE AI"
-    )
+    st.markdown("✦ POWERED BY GENERATIVE AI")
 
     st.markdown("")
 
@@ -401,7 +413,7 @@ with st.container(border=True):
 
 
 # ==================================================
-# 9. PROJECT METRICS
+# 10. PROJECT METRICS
 # ==================================================
 
 st.write("")
@@ -425,7 +437,7 @@ with m3:
 
 
 # ==================================================
-# 10. PREMIUM IMAGE UPLOAD WORKSPACE
+# 11. PREMIUM IMAGE UPLOAD WORKSPACE
 # ==================================================
 
 st.write("")
@@ -449,7 +461,8 @@ with st.container(border=True):
     uploaded_file = st.file_uploader(
         "Drop your photograph here",
         type=["jpg", "jpeg", "png", "webp"],
-        help="Supported formats: JPG, JPEG, PNG and WEBP."
+        help="Supported formats: JPG, JPEG, PNG and WEBP.",
+        key="photo_uploader"
     )
 
     st.divider()
@@ -471,14 +484,31 @@ with st.container(border=True):
 
 
 # ==================================================
-# 11. IMAGE PREVIEW AND COLORIZATION
+# 12. IMAGE PREVIEW AND PERSISTENT COLORIZATION
 # ==================================================
 
 if uploaded_file is not None:
 
+    image_bytes = uploaded_file.getvalue()
+
+    # Unique ID for uploaded image
+
+    image_id = hashlib.sha256(
+        image_bytes
+    ).hexdigest()
+
     original = Image.open(
-        uploaded_file
+        io.BytesIO(image_bytes)
     ).convert("RGB")
+
+    # Clear previous result only when a new image is uploaded
+
+    if st.session_state.processed_image_id != image_id:
+
+        st.session_state.colorized_result = None
+        st.session_state.sharpened_result = None
+
+        st.session_state.processed_image_id = None
 
     st.success(
         "Your photograph is ready for colorization!"
@@ -502,22 +532,27 @@ if uploaded_file is not None:
 
         st.write(f"Width: {original.width} px")
         st.write(f"Height: {original.height} px")
-        st.write(f"Format: {uploaded_file.type or 'Image'}")
+        st.write(
+            f"Format: {uploaded_file.type or 'Image'}"
+        )
 
         st.info(
             "Your image is ready for AI processing."
         )
 
+    # Colorization button
+
     if st.button(
         "✨ Generate Colorized Image",
         type="primary",
-        use_container_width=True
+        use_container_width=True,
+        key="generate_button"
     ):
 
         try:
 
             with st.spinner(
-                "Initializing GAN and generating colors..."
+                "AI is bringing your photograph to life..."
             ):
 
                 generator, device = load_generator()
@@ -528,150 +563,15 @@ if uploaded_file is not None:
                     device
                 )
 
-            st.success(
-                "Your photograph has been colorized successfully!"
-            )
+                # Persist generated results
 
-            # ======================================
-            # 12. INTERACTIVE BEFORE AND AFTER
-            # ======================================
+                st.session_state.colorized_result = colorized
+                st.session_state.sharpened_result = sharpened
+                st.session_state.processed_image_id = image_id
 
-            st.write("")
-            st.divider()
+                # Reset slider after generating a new image
 
-            st.markdown("## ✨ See the Transformation")
-
-            st.caption(
-                "Move the slider to compare your original photograph "
-                "with the AI-generated colorized result."
-            )
-
-            comparison_position = st.slider(
-                "Move to compare",
-                min_value=0,
-                max_value=100,
-                value=50,
-                step=1,
-                key="comparison_slider"
-            )
-
-            original_image = original.convert("RGB")
-
-            colorized_image = Image.fromarray(
-                colorized
-            ).convert("RGB")
-
-            # Ensure matching dimensions
-
-            colorized_image = colorized_image.resize(
-                original_image.size
-            )
-
-            width, height = original_image.size
-
-            split_position = int(
-                width * comparison_position / 100
-            )
-
-            # Create comparison canvas
-
-            comparison = Image.new(
-                "RGB",
-                (width, height)
-            )
-
-            # Original on the left
-
-            comparison.paste(
-                original_image.crop(
-                    (0, 0, split_position, height)
-                ),
-                (0, 0)
-            )
-
-            # Colorized on the right
-
-            comparison.paste(
-                colorized_image.crop(
-                    (split_position, 0, width, height)
-                ),
-                (split_position, 0)
-            )
-
-            st.image(
-                comparison,
-                use_container_width=True
-            )
-
-            label1, label2 = st.columns(2)
-
-            with label1:
-                st.caption("⚫ Original Photograph")
-
-            with label2:
-                st.caption("🌈 AI Colorized Result")
-
-            # ======================================
-            # 13. FULL IMAGE RESULTS
-            # ======================================
-
-            st.divider()
-
-            st.markdown("## Your Final Results")
-
-            result1, result2 = st.columns(2)
-
-            with result1:
-
-                st.markdown("### AI Colorized Image")
-
-                st.image(
-                    colorized,
-                    use_container_width=True
-                )
-
-            with result2:
-
-                st.markdown("### Sharpened Image")
-
-                st.image(
-                    sharpened,
-                    use_container_width=True
-                )
-
-            # ======================================
-            # 14. DOWNLOAD SECTION
-            # ======================================
-
-            st.divider()
-
-            st.markdown("## Download Your Results")
-
-            st.caption(
-                "Save your restored photographs in PNG format."
-            )
-
-            download1, download2 = st.columns(2)
-
-            with download1:
-
-                st.download_button(
-                    "⬇ Download Colorized Image",
-                    data=png_bytes(colorized),
-                    file_name="colorized_image.png",
-                    mime="image/png",
-                    use_container_width=True
-                )
-
-            with download2:
-
-                st.download_button(
-                    "⬇ Download Sharpened Image",
-                    data=png_bytes(sharpened),
-                    file_name="sharpened_image.png",
-                    mime="image/png",
-                    use_container_width=True
-                )
+                st.session_state.comparison_slider = 50
 
         except Exception as error:
 
@@ -681,9 +581,154 @@ if uploaded_file is not None:
 
             st.exception(error)
 
+    # Display results outside the button condition
+
+    if (
+        st.session_state.colorized_result is not None
+        and st.session_state.processed_image_id == image_id
+    ):
+
+        colorized = st.session_state.colorized_result
+        sharpened = st.session_state.sharpened_result
+
+        st.success(
+            "Your photograph has been colorized successfully!"
+        )
+
+        # ======================================
+        # 13. INTERACTIVE BEFORE AND AFTER
+        # ======================================
+
+        st.write("")
+        st.divider()
+
+        st.markdown("## ✨ See the Transformation")
+
+        st.caption(
+            "Move the slider to compare your original photograph "
+            "with the AI-generated colorized result."
+        )
+
+        comparison_position = st.slider(
+            "Move to compare",
+            min_value=0,
+            max_value=100,
+            value=50,
+            step=1,
+            key="comparison_slider"
+        )
+
+        colorized_image = Image.fromarray(
+            colorized
+        ).convert("RGB")
+
+        width, height = original.size
+
+        split_position = int(
+            width * comparison_position / 100
+        )
+
+        comparison = Image.new(
+            "RGB",
+            (width, height)
+        )
+
+        # Original on the left
+
+        comparison.paste(
+            original.crop(
+                (0, 0, split_position, height)
+            ),
+            (0, 0)
+        )
+
+        # Colorized on the right
+
+        comparison.paste(
+            colorized_image.crop(
+                (split_position, 0, width, height)
+            ),
+            (split_position, 0)
+        )
+
+        st.image(
+            comparison,
+            use_container_width=True
+        )
+
+        label1, label2 = st.columns(2)
+
+        with label1:
+            st.caption("⚫ Original Photograph")
+
+        with label2:
+            st.caption("🌈 AI Colorized Result")
+
+        # ======================================
+        # 14. FINAL RESULTS
+        # ======================================
+
+        st.divider()
+
+        st.markdown("## Your Final Results")
+
+        result1, result2 = st.columns(2)
+
+        with result1:
+
+            st.markdown("### AI Colorized Image")
+
+            st.image(
+                colorized,
+                use_container_width=True
+            )
+
+        with result2:
+
+            st.markdown("### Sharpened Image")
+
+            st.image(
+                sharpened,
+                use_container_width=True
+            )
+
+        # ======================================
+        # 15. DOWNLOAD SECTION
+        # ======================================
+
+        st.divider()
+
+        st.markdown("## Download Your Results")
+
+        st.caption(
+            "Save your restored photographs in PNG format."
+        )
+
+        download1, download2 = st.columns(2)
+
+        with download1:
+
+            st.download_button(
+                "⬇ Download Colorized Image",
+                data=png_bytes(colorized),
+                file_name="colorized_image.png",
+                mime="image/png",
+                use_container_width=True
+            )
+
+        with download2:
+
+            st.download_button(
+                "⬇ Download Sharpened Image",
+                data=png_bytes(sharpened),
+                file_name="sharpened_image.png",
+                mime="image/png",
+                use_container_width=True
+            )
+
 
 # ==================================================
-# 15. HOW IT WORKS
+# 16. HOW IT WORKS
 # ==================================================
 
 st.write("")
@@ -735,7 +780,7 @@ with f3:
 
 
 # ==================================================
-# 16. TECHNOLOGY SECTION
+# 17. TECHNOLOGY SECTION
 # ==================================================
 
 st.write("")
@@ -771,7 +816,7 @@ with t4:
 
 
 # ==================================================
-# 17. FOOTER
+# 18. FOOTER
 # ==================================================
 
 st.write("")
