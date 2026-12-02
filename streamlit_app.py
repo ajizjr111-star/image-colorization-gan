@@ -174,7 +174,6 @@ def load_generator():
     unexpected_keys = sorted(checkpoint_keys - model_keys)
 
     if missing_keys or unexpected_keys:
-
         raise RuntimeError(
             f"Missing keys: {missing_keys}\n"
             f"Unexpected keys: {unexpected_keys}"
@@ -362,11 +361,9 @@ def colorize_image(image, generator, device):
 nav1, nav2 = st.columns([3, 1])
 
 with nav1:
-
     st.markdown("## 🎨 ColorizeAI")
 
 with nav2:
-
     st.markdown("AI IMAGE RESTORATION")
 
 st.divider()
@@ -412,23 +409,17 @@ st.write("")
 m1, m2, m3 = st.columns(3)
 
 with m1:
-
     with st.container(border=True):
-
         st.markdown("## 🧠 AI")
         st.caption("GAN Technology")
 
 with m2:
-
     with st.container(border=True):
-
         st.markdown("## 128 × 128")
         st.caption("Model Input Resolution")
 
 with m3:
-
     with st.container(border=True):
-
         st.markdown("## 🌈 RGB")
         st.caption("Color Output")
 
@@ -480,7 +471,7 @@ with st.container(border=True):
 
 
 # ==================================================
-# 11. IMAGE PREVIEW AND PROCESSING
+# 11. IMAGE PREVIEW AND COLORIZATION
 # ==================================================
 
 if uploaded_file is not None:
@@ -541,50 +532,128 @@ if uploaded_file is not None:
                 "Your photograph has been colorized successfully!"
             )
 
-            # BEFORE AND AFTER COMPARISON
+            # ======================================
+            # 12. INTERACTIVE BEFORE AND AFTER
+            # ======================================
 
             st.write("")
             st.divider()
 
-            st.markdown("## Your Transformation")
+            st.markdown("## ✨ See the Transformation")
 
             st.caption(
-                "Compare your original photograph with the AI-generated result."
+                "Move the slider to compare your original photograph "
+                "with the AI-generated colorized result."
             )
 
-            col1, col2 = st.columns(2)
+            comparison_position = st.slider(
+                "Move to compare",
+                min_value=0,
+                max_value=100,
+                value=50,
+                step=1,
+                key="comparison_slider"
+            )
 
-            with col1:
+            original_image = original.convert("RGB")
 
-                st.markdown("### Original Photograph")
+            colorized_image = Image.fromarray(
+                colorized
+            ).convert("RGB")
 
-                st.image(
-                    original,
-                    use_container_width=True
-                )
+            # Ensure matching dimensions
 
-            with col2:
+            colorized_image = colorized_image.resize(
+                original_image.size
+            )
 
-                st.markdown("### ✨ AI Colorized Result")
+            width, height = original_image.size
+
+            split_position = int(
+                width * comparison_position / 100
+            )
+
+            # Create comparison canvas
+
+            comparison = Image.new(
+                "RGB",
+                (width, height)
+            )
+
+            # Original on the left
+
+            comparison.paste(
+                original_image.crop(
+                    (0, 0, split_position, height)
+                ),
+                (0, 0)
+            )
+
+            # Colorized on the right
+
+            comparison.paste(
+                colorized_image.crop(
+                    (split_position, 0, width, height)
+                ),
+                (split_position, 0)
+            )
+
+            st.image(
+                comparison,
+                use_container_width=True
+            )
+
+            label1, label2 = st.columns(2)
+
+            with label1:
+                st.caption("⚫ Original Photograph")
+
+            with label2:
+                st.caption("🌈 AI Colorized Result")
+
+            # ======================================
+            # 13. FULL IMAGE RESULTS
+            # ======================================
+
+            st.divider()
+
+            st.markdown("## Your Final Results")
+
+            result1, result2 = st.columns(2)
+
+            with result1:
+
+                st.markdown("### AI Colorized Image")
 
                 st.image(
                     colorized,
                     use_container_width=True
                 )
 
-            # DOWNLOAD RESULTS
+            with result2:
+
+                st.markdown("### Sharpened Image")
+
+                st.image(
+                    sharpened,
+                    use_container_width=True
+                )
+
+            # ======================================
+            # 14. DOWNLOAD SECTION
+            # ======================================
 
             st.divider()
 
             st.markdown("## Download Your Results")
 
             st.caption(
-                "Save your restored photograph in PNG format."
+                "Save your restored photographs in PNG format."
             )
 
-            d1, d2 = st.columns(2)
+            download1, download2 = st.columns(2)
 
-            with d1:
+            with download1:
 
                 st.download_button(
                     "⬇ Download Colorized Image",
@@ -594,20 +663,13 @@ if uploaded_file is not None:
                     use_container_width=True
                 )
 
-            with d2:
+            with download2:
 
                 st.download_button(
                     "⬇ Download Sharpened Image",
                     data=png_bytes(sharpened),
                     file_name="sharpened_image.png",
                     mime="image/png",
-                    use_container_width=True
-                )
-
-            with st.expander("View Sharpened Result"):
-
-                st.image(
-                    sharpened,
                     use_container_width=True
                 )
 
@@ -621,7 +683,7 @@ if uploaded_file is not None:
 
 
 # ==================================================
-# 12. HOW IT WORKS
+# 15. HOW IT WORKS
 # ==================================================
 
 st.write("")
@@ -673,7 +735,7 @@ with f3:
 
 
 # ==================================================
-# 13. TECHNOLOGY SECTION
+# 16. TECHNOLOGY SECTION
 # ==================================================
 
 st.write("")
@@ -688,36 +750,28 @@ st.caption(
 t1, t2, t3, t4 = st.columns(4)
 
 with t1:
-
     with st.container(border=True):
-
         st.markdown("### PyTorch")
         st.caption("Deep Learning")
 
 with t2:
-
     with st.container(border=True):
-
         st.markdown("### OpenCV")
         st.caption("Image Processing")
 
 with t3:
-
     with st.container(border=True):
-
         st.markdown("### U-Net GAN")
         st.caption("Neural Network")
 
 with t4:
-
     with st.container(border=True):
-
         st.markdown("### Streamlit")
         st.caption("Web Application")
 
 
 # ==================================================
-# 14. FOOTER
+# 17. FOOTER
 # ==================================================
 
 st.write("")
