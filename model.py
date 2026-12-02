@@ -1,188 +1,337 @@
 
+import streamlit as st
 import torch
-import torch.nn as nn
+import cv2
+import numpy as np
+import io
+import importlib
+import model as model_module
+
+from PIL import Image, ImageFilter
+from huggingface_hub import hf_hub_download
 
 
-# ==========================================
-# DOWN BLOCK
-# ==========================================
+# ---------------- CONFIGURATION ----------------
 
-class DownBlock(nn.Module):
+st.set_page_config(
+    page_title="AI Image Colorization Using GAN",
+    page_icon="🎨",
+    layout="wide"
+)
 
-    def __init__(self, in_channels, out_channels, batchnorm=True):
-        super().__init__()
+REPO_ID = "theajiz/image-colorization-gan"
+MODEL_FILENAME = "colorization_generator.pth"
 
-        layers = [
-            nn.Conv2d(
-                in_channels,
-                out_channels,
-                kernel_size=4,
-                stride=2,
-                padding=1,
-                bias=not batchnorm
+IMAGE_SIZE = 128
+COLOR_STRENGTH = 0.70
+
+
+# ---------------- RELOAD MODEL MODULE ----------------
+
+importlib.reload(model_module)
+
+
+# ---------------- LOAD TRAINED GAN ----------------
+
+def load_generator():
+
+    device = torch.device(
+        "cuda" if torch.cuda.is_available() else "cpu"
+    )
+
+    # Display which model.py is being loaded
+    st.write("Model file:", model_module.__file__)
+
+    # Create generator using freshly loaded module
+    generator = model_module.ImprovedUNetGenerator().to(device)
+
+    # Download trained generator weights
+    model_path = hf_hub_download(
+        repo_id=REPO_ID,
+        filename=MODEL_FILENAME
+    )
+
+    state_dict = torch.load(
+        model_path,
+        map_location=device,
+        weights_only=True
+    )
+
+    # Compare checkpoint and model architecture
+    model_keys = set(generator.state_dict().keys())
+    checkpoint_keys = set(state_dict.keys())
+
+    missing_keys = sorted(model_keys - checkpoint_keys)
+    unexpected_keys = sorted(checkpoint_keys - model_keys)
+
+    if missing_keys or unexpected_keys:
+
+        raise RuntimeError(
+            "Model architecture and checkpoint do not match.\n"
+            f"Missing keys: {missing_keys}\n"
+            f"Unexpected keys: {unexpected_keys}"
+        )
+
+    # Load trained weights
+    generator.load_state_dict(
+        state_dict,
+        strict=True
+    )
+
+    generator.eval()
+
+    return generator, device
+
+
+# ---------------- PNG DOWNLOAD HELPER ----------------
+
+def png_bytes(array):
+
+    buffer = io.BytesIO()
+
+    Image.fromarray(array).save(
+        buffer,
+        format="PNG"
+    )
+
+    return buffer.getvalue()
+
+
+# ---------------- IMAGE COLORIZATION ----------------
+
+def colorize_image(image, generator, device):
+
+    rgb = np.array(
+        image.convert("RGB")
+    )
+
+    lab = cv2.cvtColor(
+        rgb,
+        cv2.COLOR_RGB2LAB
+    )
+
+    L = lab[:, :, 0]
+
+    original_height, original_width = L.shape
+
+    # Preserve original aspect ratio
+    scale = min(
+        IMAGE_SIZE / original_width,
+        IMAGE_SIZE / original_height
+    )
+
+    new_width = max(
+        1,
+        round(original_width * scale)
+    )
+
+    new_height = max(
+        1,
+        round(original_height * scale)
+    )
+
+    resized_L = cv2.resize(
+        L,
+        (new_width, new_height),
+        interpolation=cv2.INTER_AREA
+    )
+
+    # Create neutral padded input
+    input_L = np.zeros(
+        (IMAGE_SIZE, IMAGE_SIZE),
+        dtype=np.float32
+    )
+
+    top = (IMAGE_SIZE - new_height) // 2
+    left = (IMAGE_SIZE - new_width) // 2
+
+    input_L[
+        top:top + new_height,
+        left:left + new_width
+    ] = resized_L.astype(np.float32)
+
+    # Normalize L channel
+    input_L = (input_L / 127.5) - 1.0
+
+    input_tensor = torch.from_numpy(
+        input_L
+    ).unsqueeze(0).unsqueeze(0).to(device)
+
+    # Generate AB channels
+    with torch.no_grad():
+
+        predicted_AB = generator(input_tensor)
+
+    predicted_AB = (
+        predicted_AB.squeeze(0)
+        .cpu()
+        .numpy()
+    )
+
+    # Remove padding
+    predicted_AB = predicted_AB[
+        :,
+        top:top + new_height,
+        left:left + new_width
+    ]
+
+    predicted_AB = np.transpose(
+        predicted_AB,
+        (1, 2, 0)
+    )
+
+    # Resize AB to original dimensions
+    predicted_AB = cv2.resize(
+        predicted_AB,
+        (original_width, original_height),
+        interpolation=cv2.INTER_CUBIC
+    )
+
+    # Denormalize AB channels
+    predicted_AB = (
+        predicted_AB * 128.0 + 128.0
+    )
+
+    original_AB = lab[:, :, 1:3].astype(
+        np.float32
+    )
+
+    # Blend predicted colors
+    blended_AB = (
+        COLOR_STRENGTH * predicted_AB
+        + (1.0 - COLOR_STRENGTH) * original_AB
+    )
+
+    blended_AB = np.clip(
+        blended_AB,
+        0,
+        255
+    )
+
+    # Reconstruct LAB image
+    output_LAB = np.zeros_like(lab)
+
+    output_LAB[:, :, 0] = L
+
+    output_LAB[:, :, 1:3] = (
+        blended_AB.astype(np.uint8)
+    )
+
+    # Convert LAB to RGB
+    colorized = cv2.cvtColor(
+        output_LAB,
+        cv2.COLOR_LAB2RGB
+    )
+
+    # Sharpen output
+    sharpened = Image.fromarray(
+        colorized
+    ).filter(
+        ImageFilter.UnsharpMask(
+            radius=1.2,
+            percent=120,
+            threshold=3
+        )
+    )
+
+    return colorized, np.array(sharpened)
+
+
+# ---------------- STREAMLIT INTERFACE ----------------
+
+st.title("🎨 AI Image Colorization Using GAN")
+
+st.markdown(
+    """
+    ### Bring black-and-white images back to life!
+
+    Upload an image and let our trained Improved U-Net GAN
+    generate colors automatically.
+    """
+)
+
+st.divider()
+
+uploaded_file = st.file_uploader(
+    "Upload your image",
+    type=["jpg", "jpeg", "png", "webp"]
+)
+
+
+if uploaded_file is not None:
+
+    original = Image.open(
+        uploaded_file
+    ).convert("RGB")
+
+    st.subheader("Original Image")
+
+    st.image(
+        original,
+        use_container_width=True
+    )
+
+    if st.button(
+        "✨ Colorize Image",
+        type="primary"
+    ):
+
+        try:
+
+            with st.spinner(
+                "Loading GAN model and generating colors..."
+            ):
+
+                generator, device = load_generator()
+
+                colorized, sharpened = colorize_image(
+                    original,
+                    generator,
+                    device
+                )
+
+            st.success(
+                "Image colorized successfully!"
             )
-        ]
 
-        if batchnorm:
-            layers.append(nn.BatchNorm2d(out_channels))
+            col1, col2 = st.columns(2)
 
-        layers.append(nn.LeakyReLU(0.2, inplace=True))
+            with col1:
 
-        self.block = nn.Sequential(*layers)
+                st.subheader("AI Colorized Image")
 
-    def forward(self, x):
-        return self.block(x)
+                st.image(
+                    colorized,
+                    use_container_width=True
+                )
 
+                st.download_button(
+                    "⬇️ Download Colorized Image",
+                    data=png_bytes(colorized),
+                    file_name="colorized.png",
+                    mime="image/png"
+                )
 
-# ==========================================
-# IMPROVED UP BLOCK
-# ==========================================
+            with col2:
 
-class ImprovedUpBlock(nn.Module):
+                st.subheader("Sharpened Image")
 
-    def __init__(self, in_channels, out_channels, dropout=False):
-        super().__init__()
+                st.image(
+                    sharpened,
+                    use_container_width=True
+                )
 
-        layers = [
-            nn.Upsample(
-                scale_factor=2,
-                mode="bilinear",
-                align_corners=False
-            ),
+                st.download_button(
+                    "⬇️ Download Sharpened Image",
+                    data=png_bytes(sharpened),
+                    file_name="colorized_sharpened.png",
+                    mime="image/png"
+                )
 
-            nn.Conv2d(
-                in_channels,
-                out_channels,
-                kernel_size=3,
-                stride=1,
-                padding=1,
-                bias=False
-            ),
+        except Exception as error:
 
-            nn.BatchNorm2d(out_channels),
+            st.error(
+                f"Colorization failed: {error}"
+            )
 
-            nn.ReLU(inplace=True)
-        ]
-
-        if dropout:
-            layers.append(nn.Dropout(0.5))
-
-        self.block = nn.Sequential(*layers)
-
-    def forward(self, x):
-        return self.block(x)
-
-
-# ==========================================
-# IMPROVED U-NET GENERATOR
-# ==========================================
-
-class ImprovedUNetGenerator(nn.Module):
-
-    def __init__(self):
-        super().__init__()
-
-        # Encoder
-
-        self.down1 = DownBlock(1, 64, batchnorm=False)
-        self.down2 = DownBlock(64, 128)
-        self.down3 = DownBlock(128, 256)
-        self.down4 = DownBlock(256, 512)
-        self.down5 = DownBlock(512, 512)
-        self.down6 = DownBlock(512, 512)
-
-        # Bottleneck
-
-        self.bottleneck = nn.Sequential(
-            nn.Conv2d(
-                512,
-                512,
-                kernel_size=4,
-                stride=2,
-                padding=1
-            ),
-            nn.ReLU(inplace=True)
-        )
-
-        # Decoder
-
-        self.up1 = ImprovedUpBlock(
-            512, 512, dropout=True
-        )
-
-        self.up2 = ImprovedUpBlock(
-            1024, 512, dropout=True
-        )
-
-        self.up3 = ImprovedUpBlock(
-            1024, 512, dropout=True
-        )
-
-        self.up4 = ImprovedUpBlock(
-            1024, 256
-        )
-
-        self.up5 = ImprovedUpBlock(
-            512, 128
-        )
-
-        self.up6 = ImprovedUpBlock(
-            256, 64
-        )
-
-        # Final output
-
-        self.final = nn.Sequential(
-            nn.Upsample(
-                scale_factor=2,
-                mode="bilinear",
-                align_corners=False
-            ),
-
-            nn.Conv2d(
-                128,
-                2,
-                kernel_size=3,
-                stride=1,
-                padding=1
-            ),
-
-            nn.Tanh()
-        )
-
-    def forward(self, x):
-
-        # Encoder
-
-        d1 = self.down1(x)
-        d2 = self.down2(d1)
-        d3 = self.down3(d2)
-        d4 = self.down4(d3)
-        d5 = self.down5(d4)
-        d6 = self.down6(d5)
-
-        # Bottleneck
-
-        b = self.bottleneck(d6)
-
-        # Decoder with skip connections
-
-        u1 = self.up1(b)
-        u1 = torch.cat([u1, d6], dim=1)
-
-        u2 = self.up2(u1)
-        u2 = torch.cat([u2, d5], dim=1)
-
-        u3 = self.up3(u2)
-        u3 = torch.cat([u3, d4], dim=1)
-
-        u4 = self.up4(u3)
-        u4 = torch.cat([u4, d3], dim=1)
-
-        u5 = self.up5(u4)
-        u5 = torch.cat([u5, d2], dim=1)
-
-        u6 = self.up6(u5)
-        u6 = torch.cat([u6, d1], dim=1)
-
-        return self.final(u6)
+            st.exception(error)
