@@ -69,22 +69,9 @@ header[data-testid="stHeader"] {
     visibility: hidden;
 }
 
-section[data-testid="stFileUploader"] {
-    background: #15152a;
-    border: 1px dashed #8b5cf6;
-    border-radius: 18px;
-    padding: 20px;
-}
-
-section[data-testid="stFileUploader"] label {
-    color: #e9ddff !important;
-}
-
-section[data-testid="stFileUploader"] button {
-    background: #7c3aed !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 10px !important;
+h1, h2, h3 {
+    font-family: 'Outfit', sans-serif !important;
+    color: #ffffff;
 }
 
 .stButton > button {
@@ -119,27 +106,44 @@ section[data-testid="stFileUploader"] button {
     border-color: #a78bfa;
 }
 
-h1, h2, h3 {
-    font-family: 'Outfit', sans-serif !important;
-    color: #ffffff;
+section[data-testid="stFileUploader"] {
+    background: #15152a;
+    border: 1px dashed #8b5cf6;
+    border-radius: 18px;
+    padding: 20px;
+}
+
+section[data-testid="stFileUploader"] label {
+    color: #e9ddff !important;
+}
+
+section[data-testid="stFileUploader"] button {
+    background: #7c3aed !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 10px !important;
+}
+
+.stImage img {
+    border-radius: 15px;
 }
 
 .hero {
     text-align: center;
-    padding: 65px 15px 45px;
+    padding: 65px 20px 55px;
     background: linear-gradient(
         135deg,
-        #1b1238cc,
-        #171a39cc
+        #1b1238,
+        #171a39
     );
-    border: 1px solid #8b5cf633;
+    border: 1px solid #8b5cf644;
     border-radius: 26px;
-    margin-bottom: 35px;
+    margin: 25px 0 35px;
 }
 
 .hero-tag {
     display: inline-block;
-    padding: 8px 17px;
+    padding: 9px 18px;
     border-radius: 30px;
     background: #7c3aed25;
     border: 1px solid #a78bfa66;
@@ -152,9 +156,14 @@ h1, h2, h3 {
 .hero h1 {
     font-size: clamp(36px, 6vw, 62px);
     font-weight: 800;
-    line-height: 1.1;
-    margin: 25px 0 15px;
-    background: linear-gradient(90deg, #ffffff, #c4b5fd, #a78bfa);
+    line-height: 1.12;
+    margin: 25px 0 18px;
+    background: linear-gradient(
+        90deg,
+        #ffffff,
+        #c4b5fd,
+        #a78bfa
+    );
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
@@ -162,37 +171,57 @@ h1, h2, h3 {
 .hero p {
     color: #c4bfd8;
     font-size: 17px;
-    max-width: 650px;
+    max-width: 680px;
     margin: auto;
     line-height: 1.8;
 }
 
 .section-heading {
-    font-size: 28px;
+    font-size: 29px;
     font-weight: 700;
-    margin-top: 40px;
+    margin-top: 42px;
     margin-bottom: 8px;
 }
 
 .section-subtitle {
-    color: #a6a0bb;
-    margin-bottom: 25px;
+    color: #aaa4c1;
+    margin-bottom: 24px;
+    line-height: 1.7;
 }
 
 .panel {
     background: linear-gradient(145deg, #19172d, #111426);
-    border: 1px solid #ffffff15;
+    border: 1px solid #ffffff18;
     border-radius: 20px;
     padding: 24px;
-    margin-bottom: 22px;
+    margin: 20px 0;
+}
+
+.metric {
+    text-align: center;
+    background: #19172d;
+    border: 1px solid #a78bfa33;
+    border-radius: 16px;
+    padding: 22px 10px;
+}
+
+.metric strong {
+    display: block;
+    color: #c4b5fd;
+    font-size: 25px;
+}
+
+.metric span {
+    color: #aaa4c1;
+    font-size: 13px;
 }
 
 .feature-card {
     background: linear-gradient(145deg, #1c1835, #111426);
-    border: 1px solid #a78bfa22;
+    border: 1px solid #a78bfa33;
     border-radius: 18px;
     padding: 24px;
-    min-height: 175px;
+    min-height: 190px;
 }
 
 .feature-icon {
@@ -211,36 +240,13 @@ h1, h2, h3 {
     line-height: 1.7;
 }
 
-.metric {
-    text-align: center;
-    background: #19172d;
-    border: 1px solid #a78bfa22;
-    border-radius: 15px;
-    padding: 20px 10px;
-}
-
-.metric strong {
-    display: block;
-    color: #c4b5fd;
-    font-size: 25px;
-}
-
-.metric span {
-    color: #aaa4c1;
-    font-size: 13px;
-}
-
 .footer {
     text-align: center;
-    border-top: 1px solid #ffffff18;
+    border-top: 1px solid #ffffff22;
     margin-top: 65px;
-    padding: 30px 10px;
+    padding: 35px 10px;
     color: #938da8;
     font-size: 13px;
-}
-
-.stImage img {
-    border-radius: 15px;
 }
 
 div[data-testid="stAlert"] {
@@ -262,6 +268,7 @@ importlib.reload(model_module)
 # LOAD TRAINED GENERATOR
 # ==========================================
 
+@st.cache_resource
 def load_generator():
 
     device = torch.device(
@@ -293,14 +300,18 @@ def load_generator():
             f"Unexpected keys: {unexpected_keys}"
         )
 
-    generator.load_state_dict(state_dict, strict=True)
+    generator.load_state_dict(
+        state_dict,
+        strict=True
+    )
+
     generator.eval()
 
     return generator, device
 
 
 # ==========================================
-# IMAGE DOWNLOAD HELPER
+# PNG DOWNLOAD HELPER
 # ==========================================
 
 def png_bytes(array):
@@ -366,7 +377,6 @@ def colorize_image(image, generator, device):
     ).unsqueeze(0).unsqueeze(0).to(device)
 
     with torch.no_grad():
-
         predicted_AB = generator(input_tensor)
 
     predicted_AB = (
@@ -401,11 +411,16 @@ def colorize_image(image, generator, device):
         + (1.0 - COLOR_STRENGTH) * original_AB
     )
 
-    blended_AB = np.clip(blended_AB, 0, 255)
+    blended_AB = np.clip(
+        blended_AB,
+        0,
+        255
+    )
 
     output_LAB = np.zeros_like(lab)
 
     output_LAB[:, :, 0] = L
+
     output_LAB[:, :, 1:3] = blended_AB.astype(np.uint8)
 
     colorized = cv2.cvtColor(
@@ -427,25 +442,35 @@ def colorize_image(image, generator, device):
 
 
 # ==========================================
-# NAVIGATION
+# NAVIGATION BAR
 # ==========================================
 
 nav1, nav2 = st.columns([3, 1])
 
 with nav1:
     st.markdown("""
-    <div style="font-family:Outfit;font-size:25px;font-weight:800;">
-        🎨 <span style="color:#c4b5fd;">Colorize</span>AI
+    <div style="
+        font-family:Outfit;
+        font-size:27px;
+        font-weight:800;
+        color:#c4b5fd;
+    ">
+        🎨 ColorizeAI
     </div>
     """, unsafe_allow_html=True)
 
 with nav2:
     st.markdown("""
-    <div style="text-align:right;padding-top:8px;color:#c4b5fd;">
+    <div style="
+        text-align:right;
+        padding-top:10px;
+        color:#c4b5fd;
+        font-size:13px;
+        font-weight:600;
+    ">
         AI IMAGE RESTORATION
     </div>
     """, unsafe_allow_html=True)
-
 
 st.divider()
 
@@ -461,7 +486,10 @@ st.markdown("""
         ✦ POWERED BY GENERATIVE AI
     </div>
 
-    <h1>Bring Memories<br>Back to Life.</h1>
+    <h1>
+        Bring Memories<br>
+        Back to Life.
+    </h1>
 
     <p>
         Transform black-and-white photographs into vibrant,
@@ -474,7 +502,7 @@ st.markdown("""
 
 
 # ==========================================
-# PROJECT METRICS
+# METRICS
 # ==========================================
 
 m1, m2, m3 = st.columns(3)
@@ -509,7 +537,9 @@ with m3:
 # ==========================================
 
 st.markdown("""
-<div class="section-heading">Start Colorizing</div>
+<div class="section-heading">
+    Start Colorizing
+</div>
 
 <div class="section-subtitle">
     Upload a black-and-white image and let AI bring it to life.
@@ -520,17 +550,19 @@ st.markdown("""
 uploaded_file = st.file_uploader(
     "Choose your photograph",
     type=["jpg", "jpeg", "png", "webp"],
-    help="Upload a black-and-white image in JPG, PNG or WEBP format."
+    help="Upload a black-and-white image."
 )
 
 
 # ==========================================
-# IMAGE PREVIEW AND PROCESSING
+# IMAGE PREVIEW
 # ==========================================
 
 if uploaded_file is not None:
 
-    original = Image.open(uploaded_file).convert("RGB")
+    original = Image.open(
+        uploaded_file
+    ).convert("RGB")
 
     st.markdown("""
     <div class="panel">
@@ -543,12 +575,12 @@ if uploaded_file is not None:
 
     st.image(
         original,
-        caption="Original Image",
+        caption="Original Photograph",
         use_container_width=True
     )
 
     if st.button(
-        "✨  Generate Colorized Image",
+        "✨ Generate Colorized Image",
         type="primary",
         use_container_width=True
     ):
@@ -570,6 +602,8 @@ if uploaded_file is not None:
             st.success(
                 "Your photograph has been colorized successfully!"
             )
+
+            # Results heading
 
             st.markdown("""
             <div class="section-heading">
@@ -603,12 +637,15 @@ if uploaded_file is not None:
 
             st.divider()
 
+            # Download section
+
             st.markdown("""
             <div class="section-heading">
                 Download Your Results
             </div>
+
             <div class="section-subtitle">
-                Save your restored photograph in high-quality PNG format.
+                Save your restored photograph in PNG format.
             </div>
             """, unsafe_allow_html=True)
 
@@ -634,7 +671,7 @@ if uploaded_file is not None:
                     use_container_width=True
                 )
 
-            with st.expander("View sharpened result"):
+            with st.expander("View Sharpened Result"):
 
                 st.image(
                     sharpened,
@@ -699,9 +736,9 @@ with f3:
         <div class="feature-icon">🎨</div>
         <h3>03. Colorize</h3>
         <p>
-            The predicted color channels are combined
-            with image brightness to reconstruct the
-            final RGB photograph.
+            Predicted color channels are combined
+            with image brightness to reconstruct
+            the final RGB photograph.
         </p>
     </div>
     """, unsafe_allow_html=True)
@@ -753,8 +790,14 @@ for col, (name, description) in zip(
 st.markdown("""
 <div class="footer">
 
-    <div style="font-size:22px;margin-bottom:10px;">
-        🎨 <b style="color:#c4b5fd;">ColorizeAI</b>
+    <div style="
+        font-family:Outfit;
+        font-size:24px;
+        font-weight:800;
+        color:#c4b5fd;
+        margin-bottom:12px;
+    ">
+        🎨 ColorizeAI
     </div>
 
     <p>
