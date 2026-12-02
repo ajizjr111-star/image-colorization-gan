@@ -139,11 +139,6 @@ div[data-testid="stAlert"] {
     font-size: 13px;
 }
 
-.section-description {
-    color: #aaa4c1;
-    line-height: 1.7;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -179,6 +174,7 @@ def load_generator():
     unexpected_keys = sorted(checkpoint_keys - model_keys)
 
     if missing_keys or unexpected_keys:
+
         raise RuntimeError(
             f"Missing keys: {missing_keys}\n"
             f"Unexpected keys: {unexpected_keys}"
@@ -229,7 +225,7 @@ def colorize_image(image, generator, device):
 
     original_height, original_width = L.shape
 
-    # Preserve aspect ratio
+    # Preserve original aspect ratio
 
     scale = min(
         IMAGE_SIZE / original_width,
@@ -314,7 +310,7 @@ def colorize_image(image, generator, device):
 
     original_AB = lab[:, :, 1:3].astype(np.float32)
 
-    # Blend predicted colors
+    # Blend predicted and original colors
 
     blended_AB = (
         COLOR_STRENGTH * predicted_AB
@@ -344,7 +340,7 @@ def colorize_image(image, generator, device):
         cv2.COLOR_LAB2RGB
     )
 
-    # Sharpen image
+    # Sharpen result
 
     sharpened = Image.fromarray(
         colorized
@@ -371,16 +367,13 @@ with nav1:
 
 with nav2:
 
-    st.markdown(
-        "AI IMAGE RESTORATION"
-    )
+    st.markdown("AI IMAGE RESTORATION")
 
 st.divider()
 
 
 # ==================================================
 # 8. HERO SECTION
-# NO HTML TAGS USED
 # ==================================================
 
 with st.container(border=True):
@@ -391,12 +384,15 @@ with st.container(border=True):
         "✦ POWERED BY GENERATIVE AI"
     )
 
-    st.title(
-        "Bring Memories Back to Life."
+    st.markdown("")
+
+    st.markdown(
+        "<h1 style='text-align:center;font-size:clamp(38px,6vw,68px);'>Bring Memories<br>Back to Life.</h1>",
+        unsafe_allow_html=True
     )
 
-    st.subheader(
-        "Restore the colors. Relive the moments."
+    st.markdown(
+        "### Restore the colors. Relive the moments."
     )
 
     st.write(
@@ -420,7 +416,6 @@ with m1:
     with st.container(border=True):
 
         st.markdown("## 🧠 AI")
-
         st.caption("GAN Technology")
 
 with m2:
@@ -428,7 +423,6 @@ with m2:
     with st.container(border=True):
 
         st.markdown("## 128 × 128")
-
         st.caption("Model Input Resolution")
 
 with m3:
@@ -436,34 +430,52 @@ with m3:
     with st.container(border=True):
 
         st.markdown("## 🌈 RGB")
-
         st.caption("Color Output")
 
 
 # ==================================================
-# 10. IMAGE UPLOAD SECTION
+# 10. PREMIUM IMAGE UPLOAD WORKSPACE
 # ==================================================
 
 st.write("")
+st.divider()
 
-st.markdown("## Start Colorizing")
+st.markdown("## ✨ Bring Your Photograph to Life")
 
-st.caption(
-    "Upload a black-and-white photograph and let AI bring it to life."
+st.markdown(
+    "Upload your black-and-white photograph and let our AI "
+    "restore its colors."
 )
 
 with st.container(border=True):
 
-    st.markdown("### 📸 Upload Your Photograph")
+    st.markdown("### 📸 Choose Your Photograph")
 
-    st.write(
-        "Choose an image from your device to begin the transformation."
+    st.caption(
+        "Drag and drop your image below or browse your device."
     )
 
     uploaded_file = st.file_uploader(
-        "Choose your photograph",
+        "Drop your photograph here",
         type=["jpg", "jpeg", "png", "webp"],
-        help="Upload a black-and-white photograph."
+        help="Supported formats: JPG, JPEG, PNG and WEBP."
+    )
+
+    st.divider()
+
+    info1, info2, info3 = st.columns(3)
+
+    with info1:
+        st.caption("🖼️ JPG / JPEG")
+
+    with info2:
+        st.caption("🌄 PNG")
+
+    with info3:
+        st.caption("✨ WEBP")
+
+    st.caption(
+        "For best results, upload a clear black-and-white photograph."
     )
 
 
@@ -477,13 +489,33 @@ if uploaded_file is not None:
         uploaded_file
     ).convert("RGB")
 
+    st.success(
+        "Your photograph is ready for colorization!"
+    )
+
     st.markdown("### Your Uploaded Photograph")
 
-    st.image(
-        original,
-        caption="Original Photograph",
-        use_container_width=True
-    )
+    preview_col1, preview_col2 = st.columns([2, 1])
+
+    with preview_col1:
+
+        st.image(
+            original,
+            caption="Original Photograph",
+            use_container_width=True
+        )
+
+    with preview_col2:
+
+        st.markdown("#### Image Details")
+
+        st.write(f"Width: {original.width} px")
+        st.write(f"Height: {original.height} px")
+        st.write(f"Format: {uploaded_file.type or 'Image'}")
+
+        st.info(
+            "Your image is ready for AI processing."
+        )
 
     if st.button(
         "✨ Generate Colorized Image",
@@ -509,9 +541,10 @@ if uploaded_file is not None:
                 "Your photograph has been colorized successfully!"
             )
 
-            st.write("")
-
             # BEFORE AND AFTER COMPARISON
+
+            st.write("")
+            st.divider()
 
             st.markdown("## Your Transformation")
 
@@ -539,7 +572,7 @@ if uploaded_file is not None:
                     use_container_width=True
                 )
 
-            # DOWNLOAD SECTION
+            # DOWNLOAD RESULTS
 
             st.divider()
 
@@ -592,7 +625,6 @@ if uploaded_file is not None:
 # ==================================================
 
 st.write("")
-
 st.divider()
 
 st.markdown("## How ColorizeAI Works")
@@ -608,7 +640,6 @@ with f1:
     with st.container(border=True):
 
         st.markdown("## 📸")
-
         st.markdown("### 01. Upload")
 
         st.write(
@@ -621,7 +652,6 @@ with f2:
     with st.container(border=True):
 
         st.markdown("## 🧠")
-
         st.markdown("### 02. AI Processing")
 
         st.write(
@@ -634,7 +664,6 @@ with f3:
     with st.container(border=True):
 
         st.markdown("## 🎨")
-
         st.markdown("### 03. Colorize")
 
         st.write(
@@ -648,7 +677,6 @@ with f3:
 # ==================================================
 
 st.write("")
-
 st.divider()
 
 st.markdown("## Built With AI Technology")
@@ -664,7 +692,6 @@ with t1:
     with st.container(border=True):
 
         st.markdown("### PyTorch")
-
         st.caption("Deep Learning")
 
 with t2:
@@ -672,7 +699,6 @@ with t2:
     with st.container(border=True):
 
         st.markdown("### OpenCV")
-
         st.caption("Image Processing")
 
 with t3:
@@ -680,7 +706,6 @@ with t3:
     with st.container(border=True):
 
         st.markdown("### U-Net GAN")
-
         st.caption("Neural Network")
 
 with t4:
@@ -688,22 +713,22 @@ with t4:
     with st.container(border=True):
 
         st.markdown("### Streamlit")
-
         st.caption("Web Application")
 
 
 # ==================================================
 # 14. FOOTER
-# NO HTML TAGS USED
 # ==================================================
 
 st.write("")
-
 st.divider()
 
 with st.container(border=True):
 
-    st.markdown("## 🎨 ColorizeAI")
+    st.markdown(
+        "<h2 style='text-align:center;color:#c4b5fd;'>🎨 ColorizeAI</h2>",
+        unsafe_allow_html=True
+    )
 
     st.caption(
         "Bringing memories back to life with Artificial Intelligence."
