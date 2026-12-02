@@ -8,7 +8,6 @@ import torch.nn as nn
 class DownBlock(nn.Module):
 
     def __init__(self, in_channels, out_channels, batchnorm=True):
-
         super().__init__()
 
         layers = [
@@ -18,7 +17,7 @@ class DownBlock(nn.Module):
                 kernel_size=4,
                 stride=2,
                 padding=1,
-                bias=False
+                bias=True
             )
         ]
 
@@ -38,7 +37,6 @@ class DownBlock(nn.Module):
 class ImprovedUpBlock(nn.Module):
 
     def __init__(self, in_channels, out_channels, dropout=False):
-
         super().__init__()
 
         layers = [
@@ -76,7 +74,6 @@ class ImprovedUpBlock(nn.Module):
 class ImprovedUNetGenerator(nn.Module):
 
     def __init__(self):
-
         super().__init__()
 
         # Encoder
@@ -166,4 +163,3 @@ class ImprovedUNetGenerator(nn.Module):
         u6 = torch.cat([u6, d1], dim=1)
 
         return self.final(u6)
-
