@@ -11,9 +11,9 @@ from PIL import Image, ImageFilter
 from huggingface_hub import hf_hub_download
 
 
-# ==========================================
+# ==================================================
 # 1. PAGE CONFIGURATION
-# ==========================================
+# ==================================================
 
 st.set_page_config(
     page_title="ColorizeAI | AI Image Colorization",
@@ -23,9 +23,9 @@ st.set_page_config(
 )
 
 
-# ==========================================
-# 2. CONFIGURATION
-# ==========================================
+# ==================================================
+# 2. PROJECT CONFIGURATION
+# ==================================================
 
 REPO_ID = "theajiz/image-colorization-gan"
 MODEL_FILENAME = "colorization_generator.pth"
@@ -34,9 +34,9 @@ IMAGE_SIZE = 128
 COLOR_STRENGTH = 0.70
 
 
-# ==========================================
+# ==================================================
 # 3. CUSTOM CSS
-# ==========================================
+# ==================================================
 
 st.markdown("""
 <style>
@@ -125,29 +125,61 @@ section[data-testid="stFileUploader"] button {
 }
 
 .hero-container {
-    background: linear-gradient(135deg, #1b1238, #171a39);
-    border: 1px solid #8b5cf644;
-    border-radius: 26px;
-    padding: 50px 25px;
+    background: linear-gradient(135deg, #21133f, #171a39);
+    border: 1px solid #8b5cf655;
+    border-radius: 28px;
+    padding: 65px 25px;
     text-align: center;
+    margin: 25px 0 35px;
 }
 
 .hero-tag {
-    color: #c4b5fd;
-    background: #7c3aed25;
-    border: 1px solid #a78bfa66;
+    display: inline-block;
+    color: #d8bfff;
+    background: #7c3aed30;
+    border: 1px solid #a78bfa77;
     border-radius: 30px;
-    padding: 9px 18px;
+    padding: 10px 20px;
     font-size: 13px;
     font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.hero-title {
+    font-size: clamp(38px, 6vw, 68px);
+    font-weight: 800;
+    line-height: 1.12;
+    margin: 30px 0 18px;
+    background: linear-gradient(90deg, #ffffff, #c4b5fd, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero-description {
+    color: #c4bfd8;
+    font-size: 17px;
+    line-height: 1.8;
+    max-width: 700px;
+    margin: auto;
+}
+
+.section-subtitle {
+    color: #aaa4c1;
+    line-height: 1.7;
 }
 
 .metric-box {
     background: #19172d;
     border: 1px solid #a78bfa33;
     border-radius: 16px;
-    padding: 20px 10px;
+    padding: 22px 10px;
     text-align: center;
+    transition: 0.25s ease;
+}
+
+.metric-box:hover {
+    border-color: #a78bfa;
+    transform: translateY(-3px);
 }
 
 .metric-value {
@@ -165,8 +197,14 @@ section[data-testid="stFileUploader"] button {
     background: linear-gradient(145deg, #1c1835, #111426);
     border: 1px solid #a78bfa33;
     border-radius: 18px;
-    padding: 22px;
-    min-height: 180px;
+    padding: 24px;
+    min-height: 190px;
+    transition: 0.25s ease;
+}
+
+.feature-box:hover {
+    border-color: #a78bfa;
+    transform: translateY(-4px);
 }
 
 .feature-box p {
@@ -177,24 +215,31 @@ section[data-testid="stFileUploader"] button {
 
 .footer-box {
     border-top: 1px solid #ffffff22;
-    margin-top: 55px;
-    padding: 30px 10px;
+    margin-top: 60px;
+    padding: 35px 10px;
     text-align: center;
     color: #aaa4c1;
 }
 
-.section-subtitle {
-    color: #aaa4c1;
-    line-height: 1.7;
+.upload-panel {
+    background: linear-gradient(145deg, #19172d, #111426);
+    border: 1px solid #a78bfa44;
+    border-radius: 20px;
+    padding: 25px;
+    margin: 20px 0;
+}
+
+div[data-testid="stAlert"] {
+    border-radius: 12px;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 
-# ==========================================
-# 4. LOAD TRAINED GENERATOR
-# ==========================================
+# ==================================================
+# 4. LOAD TRAINED GAN GENERATOR
+# ==================================================
 
 @st.cache_resource
 def load_generator():
@@ -223,6 +268,7 @@ def load_generator():
     unexpected_keys = sorted(checkpoint_keys - model_keys)
 
     if missing_keys or unexpected_keys:
+
         raise RuntimeError(
             f"Missing keys: {missing_keys}\n"
             f"Unexpected keys: {unexpected_keys}"
@@ -238,9 +284,9 @@ def load_generator():
     return generator, device
 
 
-# ==========================================
+# ==================================================
 # 5. IMAGE DOWNLOAD HELPER
-# ==========================================
+# ==================================================
 
 def png_bytes(array):
 
@@ -254,13 +300,15 @@ def png_bytes(array):
     return buffer.getvalue()
 
 
-# ==========================================
-# 6. IMAGE COLORIZATION
-# ==========================================
+# ==================================================
+# 6. IMAGE COLORIZATION FUNCTION
+# ==================================================
 
 def colorize_image(image, generator, device):
 
-    rgb = np.array(image.convert("RGB"))
+    rgb = np.array(
+        image.convert("RGB")
+    )
 
     lab = cv2.cvtColor(
         rgb,
@@ -311,9 +359,10 @@ def colorize_image(image, generator, device):
         input_L
     ).unsqueeze(0).unsqueeze(0).to(device)
 
-    # Predict AB color channels
+    # GAN prediction
 
     with torch.no_grad():
+
         predicted_AB = generator(input_tensor)
 
     predicted_AB = (
@@ -335,7 +384,7 @@ def colorize_image(image, generator, device):
         (1, 2, 0)
     )
 
-    # Resize to original dimensions
+    # Restore original image dimensions
 
     predicted_AB = cv2.resize(
         predicted_AB,
@@ -343,13 +392,13 @@ def colorize_image(image, generator, device):
         interpolation=cv2.INTER_CUBIC
     )
 
-    # Denormalize AB
+    # Denormalize AB channels
 
     predicted_AB = predicted_AB * 128.0 + 128.0
 
     original_AB = lab[:, :, 1:3].astype(np.float32)
 
-    # Blend predicted and original colors
+    # Blend predicted colors
 
     blended_AB = (
         COLOR_STRENGTH * predicted_AB
@@ -368,7 +417,9 @@ def colorize_image(image, generator, device):
 
     output_LAB[:, :, 0] = L
 
-    output_LAB[:, :, 1:3] = blended_AB.astype(np.uint8)
+    output_LAB[:, :, 1:3] = (
+        blended_AB.astype(np.uint8)
+    )
 
     # Convert LAB to RGB
 
@@ -377,7 +428,7 @@ def colorize_image(image, generator, device):
         cv2.COLOR_LAB2RGB
     )
 
-    # Sharpen image
+    # Sharpen result
 
     sharpened = Image.fromarray(
         colorized
@@ -392,16 +443,18 @@ def colorize_image(image, generator, device):
     return colorized, np.array(sharpened)
 
 
-# ==========================================
+# ==================================================
 # 7. NAVIGATION BAR
-# ==========================================
+# ==================================================
 
 nav1, nav2 = st.columns([3, 1])
 
 with nav1:
+
     st.markdown("## 🎨 ColorizeAI")
 
 with nav2:
+
     st.markdown(
         "<p style='text-align:right;color:#c4b5fd;padding-top:10px;'>AI IMAGE RESTORATION</p>",
         unsafe_allow_html=True
@@ -410,51 +463,42 @@ with nav2:
 st.divider()
 
 
-# ==========================================
+# ==================================================
 # 8. HERO SECTION
-# ==========================================
-
-st.markdown(
-    '<div class="hero-container">',
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    '<span class="hero-tag">✦ POWERED BY GENERATIVE AI</span>',
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    "<h1 style='font-size:clamp(36px,6vw,62px);margin-top:28px;'>Bring Memories<br>Back to Life.</h1>",
-    unsafe_allow_html=True
-)
+# ==================================================
 
 st.markdown(
     """
-    <p style='color:#c4b5fd;font-size:17px;line-height:1.8;'>
-        Transform black-and-white photographs into vibrant,
-        colorful memories using deep learning and Generative
-        Adversarial Networks.
-    </p>
+    <div class="hero-container">
+
+        <div class="hero-tag">
+            ✦ POWERED BY GENERATIVE AI
+        </div>
+
+        <div class="hero-title">
+            Bring Memories<br>Back to Life.
+        </div>
+
+        <div class="hero-description">
+            Restore the colors. Relive the moments.<br>
+            Transform black-and-white photographs into vibrant,
+            colorful memories using deep learning and GAN technology.
+        </div>
+
+    </div>
     """,
     unsafe_allow_html=True
 )
 
-st.markdown(
-    '</div>',
-    unsafe_allow_html=True
-)
 
-
-# ==========================================
+# ==================================================
 # 9. PROJECT METRICS
-# ==========================================
-
-st.write("")
+# ==================================================
 
 m1, m2, m3 = st.columns(3)
 
 with m1:
+
     st.markdown(
         """
         <div class="metric-box">
@@ -466,6 +510,7 @@ with m1:
     )
 
 with m2:
+
     st.markdown(
         """
         <div class="metric-box">
@@ -477,6 +522,7 @@ with m2:
     )
 
 with m3:
+
     st.markdown(
         """
         <div class="metric-box">
@@ -488,14 +534,30 @@ with m3:
     )
 
 
-# ==========================================
+# ==================================================
 # 10. UPLOAD SECTION
-# ==========================================
+# ==================================================
 
 st.markdown("## Start Colorizing")
 
 st.markdown(
-    "<p class='section-subtitle'>Upload a black-and-white photograph and let AI bring it to life.</p>",
+    """
+    <p class="section-subtitle">
+        Upload a black-and-white photograph and let AI bring it to life.
+    </p>
+    """,
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    """
+    <div class="upload-panel">
+        <h3>📸 Upload Your Photograph</h3>
+        <p style="color:#aaa4c1;">
+            Choose an image from your device to begin the transformation.
+        </p>
+    </div>
+    """,
     unsafe_allow_html=True
 )
 
@@ -506,9 +568,9 @@ uploaded_file = st.file_uploader(
 )
 
 
-# ==========================================
+# ==================================================
 # 11. IMAGE PREVIEW AND PROCESSING
-# ==========================================
+# ==================================================
 
 if uploaded_file is not None:
 
@@ -516,7 +578,7 @@ if uploaded_file is not None:
         uploaded_file
     ).convert("RGB")
 
-    st.markdown("### 📷 Your Uploaded Photograph")
+    st.markdown("### Your Uploaded Photograph")
 
     st.image(
         original,
@@ -548,12 +610,16 @@ if uploaded_file is not None:
                 "Your photograph has been colorized successfully!"
             )
 
-            # BEFORE AND AFTER
+            # BEFORE AND AFTER COMPARISON
 
             st.markdown("## Your Transformation")
 
             st.markdown(
-                "<p class='section-subtitle'>Compare your original photograph with the AI-generated result.</p>",
+                """
+                <p class="section-subtitle">
+                    Compare your original photograph with the AI-generated result.
+                </p>
+                """,
                 unsafe_allow_html=True
             )
 
@@ -584,7 +650,11 @@ if uploaded_file is not None:
             st.markdown("## Download Your Results")
 
             st.markdown(
-                "<p class='section-subtitle'>Save your restored photograph in PNG format.</p>",
+                """
+                <p class="section-subtitle">
+                    Save your restored photograph in PNG format.
+                </p>
+                """,
                 unsafe_allow_html=True
             )
 
@@ -626,20 +696,25 @@ if uploaded_file is not None:
             st.exception(error)
 
 
-# ==========================================
+# ==================================================
 # 12. HOW IT WORKS
-# ==========================================
+# ==================================================
 
 st.markdown("## How ColorizeAI Works")
 
 st.markdown(
-    "<p class='section-subtitle'>A deep-learning pipeline that predicts image colors.</p>",
+    """
+    <p class="section-subtitle">
+        A deep-learning pipeline that predicts image colors.
+    </p>
+    """,
     unsafe_allow_html=True
 )
 
 f1, f2, f3 = st.columns(3)
 
 with f1:
+
     st.markdown(
         """
         <div class="feature-box">
@@ -656,6 +731,7 @@ with f1:
     )
 
 with f2:
+
     st.markdown(
         """
         <div class="feature-box">
@@ -672,6 +748,7 @@ with f2:
     )
 
 with f3:
+
     st.markdown(
         """
         <div class="feature-box">
@@ -688,14 +765,18 @@ with f3:
     )
 
 
-# ==========================================
+# ==================================================
 # 13. TECHNOLOGY SECTION
-# ==========================================
+# ==================================================
 
 st.markdown("## Built With AI Technology")
 
 st.markdown(
-    "<p class='section-subtitle'>The technologies behind this image colorization project.</p>",
+    """
+    <p class="section-subtitle">
+        The technologies behind this image colorization project.
+    </p>
+    """,
     unsafe_allow_html=True
 )
 
@@ -714,6 +795,7 @@ for col, (name, description) in zip(
 ):
 
     with col:
+
         st.markdown(
             f"""
             <div class="metric-box">
@@ -729,23 +811,30 @@ for col, (name, description) in zip(
         )
 
 
-# ==========================================
+# ==================================================
 # 14. FOOTER
-# ==========================================
+# ==================================================
 
 st.markdown(
     """
     <div class="footer-box">
-        <h2 style="color:#c4b5fd;">🎨 ColorizeAI</h2>
+
+        <h2 style="color:#c4b5fd;">
+            🎨 ColorizeAI
+        </h2>
+
         <p>
             Bringing memories back to life with Artificial Intelligence.
         </p>
+
         <p>
             AI Image Colorization Using Generative Adversarial Networks
         </p>
+
         <p>
             Built with Python · PyTorch · OpenCV · Streamlit
         </p>
+
     </div>
     """,
     unsafe_allow_html=True
