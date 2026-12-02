@@ -3,8 +3,6 @@ import torch
 import torch.nn as nn
 
 
-# ---------------- DOWN BLOCK ----------------
-
 class DownBlock(nn.Module):
 
     def __init__(self, in_channels, out_channels, batchnorm=True):
@@ -17,7 +15,7 @@ class DownBlock(nn.Module):
                 kernel_size=4,
                 stride=2,
                 padding=1,
-                bias=True
+                bias=not batchnorm
             )
         ]
 
@@ -32,8 +30,6 @@ class DownBlock(nn.Module):
         return self.block(x)
 
 
-# ---------------- IMPROVED UP BLOCK ----------------
-
 class ImprovedUpBlock(nn.Module):
 
     def __init__(self, in_channels, out_channels, dropout=False):
@@ -45,7 +41,6 @@ class ImprovedUpBlock(nn.Module):
                 mode="bilinear",
                 align_corners=False
             ),
-
             nn.Conv2d(
                 in_channels,
                 out_channels,
@@ -54,9 +49,7 @@ class ImprovedUpBlock(nn.Module):
                 padding=1,
                 bias=False
             ),
-
             nn.BatchNorm2d(out_channels),
-
             nn.ReLU(inplace=True)
         ]
 
@@ -68,8 +61,6 @@ class ImprovedUpBlock(nn.Module):
     def forward(self, x):
         return self.block(x)
 
-
-# ---------------- IMPROVED U-NET GENERATOR ----------------
 
 class ImprovedUNetGenerator(nn.Module):
 
@@ -89,8 +80,7 @@ class ImprovedUNetGenerator(nn.Module):
 
         self.bottleneck = nn.Sequential(
             nn.Conv2d(
-                512,
-                512,
+                512, 512,
                 kernel_size=4,
                 stride=2,
                 padding=1
@@ -107,7 +97,7 @@ class ImprovedUNetGenerator(nn.Module):
         self.up5 = ImprovedUpBlock(512, 128)
         self.up6 = ImprovedUpBlock(256, 64)
 
-        # Final output layer
+        # Output
 
         self.final = nn.Sequential(
             nn.Upsample(
@@ -115,21 +105,16 @@ class ImprovedUNetGenerator(nn.Module):
                 mode="bilinear",
                 align_corners=False
             ),
-
             nn.Conv2d(
-                128,
-                2,
+                128, 2,
                 kernel_size=3,
                 stride=1,
                 padding=1
             ),
-
             nn.Tanh()
         )
 
     def forward(self, x):
-
-        # Encoder
 
         d1 = self.down1(x)
         d2 = self.down2(d1)
@@ -138,11 +123,7 @@ class ImprovedUNetGenerator(nn.Module):
         d5 = self.down5(d4)
         d6 = self.down6(d5)
 
-        # Bottleneck
-
         b = self.bottleneck(d6)
-
-        # Decoder with skip connections
 
         u1 = self.up1(b)
         u1 = torch.cat([u1, d6], dim=1)
