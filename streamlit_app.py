@@ -13,9 +13,9 @@ from PIL import Image, ImageFilter
 from huggingface_hub import hf_hub_download
 
 
-# ==================================================
+# ============================================================
 # 1. PAGE CONFIGURATION
-# ==================================================
+# ============================================================
 
 st.set_page_config(
     page_title="ColorizeAI | AI Image Colorization",
@@ -31,13 +31,12 @@ IMAGE_SIZE = 128
 COLOR_STRENGTH = 0.70
 
 
-# ==================================================
+# ============================================================
 # 2. CUSTOM CSS
-# ==================================================
+# ============================================================
 
 st.markdown("""
 <style>
-
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
 
 .stApp {
@@ -164,49 +163,34 @@ div[data-testid="stAlert"] {
     line-height: 1.6;
 }
 
-/* TOP NAVIGATION */
-
-.navbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 4px;
-    flex-wrap: wrap;
-    gap: 15px;
-}
-
 .nav-brand {
-    font-size: 25px;
-    font-weight: 800;
     color: #c4b5fd;
     font-family: 'Outfit', sans-serif;
+    font-size: 25px;
+    font-weight: 800;
 }
 
-.nav-links {
-    display: flex;
-    gap: 22px;
-    flex-wrap: wrap;
+.nav-caption {
+    color: #aaa4c0;
+    font-size: 12px;
+    text-align: right;
+    padding-top: 10px;
 }
 
-.nav-links a {
-    color: #ddd6fe;
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 600;
-    transition: 0.2s ease;
+a {
+    color: #c4b5fd !important;
 }
 
-.nav-links a:hover {
-    color: #c084fc;
+a:hover {
+    color: #e9d5ff !important;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
 
-# ==================================================
+# ============================================================
 # 3. SESSION STATE
-# ==================================================
+# ============================================================
 
 if "colorized_result" not in st.session_state:
     st.session_state.colorized_result = None
@@ -218,9 +202,9 @@ if "processed_image_id" not in st.session_state:
     st.session_state.processed_image_id = None
 
 
-# ==================================================
-# 4. LOAD TRAINED GAN
-# ==================================================
+# ============================================================
+# 4. LOAD TRAINED GAN MODEL
+# ============================================================
 
 @st.cache_resource
 def load_generator():
@@ -260,9 +244,9 @@ def load_generator():
     return generator, device
 
 
-# ==================================================
+# ============================================================
 # 5. DOWNLOAD HELPER
-# ==================================================
+# ============================================================
 
 def png_bytes(array):
 
@@ -276,9 +260,9 @@ def png_bytes(array):
     return buffer.getvalue()
 
 
-# ==================================================
+# ============================================================
 # 6. IMAGE COLORIZATION
-# ==================================================
+# ============================================================
 
 def colorize_image(image, generator, device):
 
@@ -292,6 +276,8 @@ def colorize_image(image, generator, device):
     L = lab[:, :, 0]
 
     original_height, original_width = L.shape
+
+    # Preserve aspect ratio while fitting the image into 128x128.
 
     scale = min(
         IMAGE_SIZE / original_width,
@@ -320,11 +306,15 @@ def colorize_image(image, generator, device):
         left:left + new_width
     ] = resized_L.astype(np.float32)
 
+    # Normalize L channel.
+
     input_L = (input_L / 127.5) - 1.0
 
     input_tensor = torch.from_numpy(
         input_L
     ).unsqueeze(0).unsqueeze(0).to(device)
+
+    # Generate AB channels.
 
     with torch.no_grad():
         predicted_AB = generator(input_tensor)
@@ -334,6 +324,8 @@ def colorize_image(image, generator, device):
         .cpu()
         .numpy()
     )
+
+    # Remove padding.
 
     predicted_AB = predicted_AB[
         :,
@@ -346,13 +338,19 @@ def colorize_image(image, generator, device):
         (1, 2, 0)
     )
 
+    # Resize predicted color channels to original dimensions.
+
     predicted_AB = cv2.resize(
         predicted_AB,
         (original_width, original_height),
         interpolation=cv2.INTER_CUBIC
     )
 
+    # Denormalize AB channels.
+
     predicted_AB = predicted_AB * 128.0 + 128.0
+
+    # Blend predicted color with original AB channels.
 
     original_AB = lab[:, :, 1:3].astype(np.float32)
 
@@ -368,10 +366,14 @@ def colorize_image(image, generator, device):
     output_LAB[:, :, 0] = L
     output_LAB[:, :, 1:3] = blended_AB.astype(np.uint8)
 
+    # Convert LAB back to RGB.
+
     colorized = cv2.cvtColor(
         output_LAB,
         cv2.COLOR_LAB2RGB
     )
+
+    # Apply mild sharpening.
 
     sharpened = Image.fromarray(
         colorized
@@ -386,9 +388,9 @@ def colorize_image(image, generator, device):
     return colorized, np.array(sharpened)
 
 
-# ==================================================
+# ============================================================
 # 7. BEFORE AND AFTER COMPARISON VIEWER
-# ==================================================
+# ============================================================
 
 def create_comparison_viewer(original, colorized):
 
@@ -419,7 +421,6 @@ def create_comparison_viewer(original, colorized):
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <style>
-
     * {{ box-sizing: border-box; }}
 
     body {{
@@ -517,7 +518,6 @@ def create_comparison_viewer(original, colorized):
         z-index: 10;
         margin: 0;
     }}
-
     </style>
     </head>
 
@@ -525,12 +525,17 @@ def create_comparison_viewer(original, colorized):
 
     <div class="comparison-container">
 
-        <img src="data:image/png;base64,{original_base64}"
-             alt="Original photograph">
+        <img
+            src="data:image/png;base64,{original_base64}"
+            alt="Original photograph"
+        >
 
-        <img class="after-image" id="afterImage"
-             src="data:image/png;base64,{colorized_base64}"
-             alt="Colorized photograph">
+        <img
+            class="after-image"
+            id="afterImage"
+            src="data:image/png;base64,{colorized_base64}"
+            alt="Colorized photograph"
+        >
 
         <div class="image-label before-label">BEFORE</div>
         <div class="image-label after-label">AFTER ✨</div>
@@ -539,36 +544,34 @@ def create_comparison_viewer(original, colorized):
             <div class="comparison-handle">↔</div>
         </div>
 
-        <input class="comparison-input"
-               id="slider"
-               type="range"
-               min="0"
-               max="100"
-               value="50"
-               aria-label="Compare photographs">
+        <input
+            class="comparison-input"
+            id="slider"
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            aria-label="Compare photographs"
+        >
 
     </div>
 
     <script>
-
     const slider = document.getElementById("slider");
     const afterImage = document.getElementById("afterImage");
     const divider = document.getElementById("divider");
 
     function updateComparison() {{
-
         const value = slider.value;
 
         afterImage.style.clipPath =
             `inset(0 ${{100 - value}}% 0 0)`;
 
         divider.style.left = value + "%";
-
     }}
 
     slider.addEventListener("input", updateComparison);
     updateComparison();
-
     </script>
 
     </body>
@@ -576,67 +579,98 @@ def create_comparison_viewer(original, colorized):
     """
 
 
-# ==================================================
+# ============================================================
 # 8. TOP NAVIGATION
-# ==================================================
+# ============================================================
 
-st.markdown("""
-<div class="navbar">
+# IMPORTANT:
+# This navigation uses Markdown links, not custom HTML.
+# It will not display <div> tags as text.
 
-    <div class="nav-brand">
-        🎨 ColorizeAI
-    </div>
+nav1, nav2 = st.columns([2, 3])
 
-    <div class="nav-links">
-        <a href="#home">Home</a>
-        <a href="#colorize">Colorize</a>
-        <a href="#how-it-works">How It Works</a>
-        <a href="#project-information">About</a>
-    </div>
+with nav1:
+    st.markdown(
+        '<div class="nav-brand">🎨 ColorizeAI</div>',
+        unsafe_allow_html=True
+    )
 
-</div>
-""", unsafe_allow_html=True)
+with nav2:
+    st.markdown(
+        """
+        <div style="text-align:right; color:#aaa4c0; font-size:13px;">
+        AI IMAGE RESTORATION
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+link1, link2, link3, link4 = st.columns(4)
+
+with link1:
+    st.markdown("[⌂ Home](#home)")
+
+with link2:
+    st.markdown("[✨ Colorize](#colorize)")
+
+with link3:
+    st.markdown("[⚙ How It Works](#how-it-works)")
+
+with link4:
+    st.markdown("[ⓘ About](#project-information)")
 
 st.divider()
 
 
-# ==================================================
-# 9. HERO
-# ==================================================
+# ============================================================
+# 9. HOME / HERO
+# ============================================================
 
-st.markdown(
-    '<div id="home"></div>',
-    unsafe_allow_html=True
-)
+st.markdown('<div id="home"></div>', unsafe_allow_html=True)
 
 with st.container(border=True):
 
     st.markdown("✦ POWERED BY GENERATIVE AI")
 
     st.markdown(
-        "<h1 style='text-align:center;font-size:clamp(38px,6vw,68px);'>"
-        "Bring Memories<br>Back to Life.</h1>",
+        """
+        <h1 style="
+            text-align:center;
+            font-size:clamp(38px,6vw,68px);
+        ">
+        Bring Memories<br>Back to Life.
+        </h1>
+        """,
         unsafe_allow_html=True
     )
 
     st.markdown(
-        "<p style='text-align:center;color:#c4b5fd;font-size:20px;'>"
-        "Restore the colors. Relive the moments.</p>",
+        """
+        <p style="
+            text-align:center;
+            color:#c4b5fd;
+            font-size:20px;
+        ">
+        Restore the colors. Relive the moments.
+        </p>
+        """,
         unsafe_allow_html=True
     )
 
     st.markdown(
-        "<p style='text-align:center;'>"
-        "Transform black-and-white photographs into vibrant, "
-        "colorful memories using deep learning and GAN technology."
-        "</p>",
+        """
+        <p style="text-align:center;">
+        Transform black-and-white photographs into vibrant,
+        colorful memories using deep learning and GAN technology.
+        </p>
+        """,
         unsafe_allow_html=True
     )
 
 
-# ==================================================
+# ============================================================
 # 10. PROJECT METRICS
-# ==================================================
+# ============================================================
 
 st.write("")
 
@@ -658,9 +692,9 @@ with m3:
         st.caption("Color Output")
 
 
-# ==================================================
+# ============================================================
 # 11. SAMPLE TRANSFORMATION GALLERY
-# ==================================================
+# ============================================================
 
 st.write("")
 st.divider()
@@ -720,17 +754,14 @@ st.caption(
 )
 
 
-# ==================================================
+# ============================================================
 # 12. IMAGE UPLOAD
-# ==================================================
-
-st.markdown(
-    '<div id="colorize"></div>',
-    unsafe_allow_html=True
-)
+# ============================================================
 
 st.write("")
 st.divider()
+
+st.markdown('<div id="colorize"></div>', unsafe_allow_html=True)
 
 st.markdown("## ✨ Bring Your Photograph to Life")
 
@@ -755,9 +786,9 @@ with st.container(border=True):
     )
 
 
-# ==================================================
+# ============================================================
 # 13. PROCESS UPLOADED IMAGE
-# ==================================================
+# ============================================================
 
 if uploaded_file is not None:
 
@@ -801,9 +832,9 @@ if uploaded_file is not None:
         st.info("Your image is ready for AI processing.")
 
 
-    # ==================================================
+    # ========================================================
     # 14. GENERATE COLORIZED IMAGE
-    # ==================================================
+    # ========================================================
 
     if st.button(
         "✨ Generate Colorized Image",
@@ -829,7 +860,6 @@ if uploaded_file is not None:
             )
 
             status.write("🔍 Analyzing your photograph...")
-
             status.write("🎨 Generating predicted color channels...")
 
             colorized, sharpened = colorize_image(
@@ -861,9 +891,9 @@ if uploaded_file is not None:
             st.exception(error)
 
 
-    # ==================================================
+    # ========================================================
     # 15. DISPLAY RESULTS
-    # ==================================================
+    # ========================================================
 
     if (
         st.session_state.colorized_result is not None
@@ -877,10 +907,9 @@ if uploaded_file is not None:
             "Your photograph has been colorized successfully!"
         )
 
-
-        # ==============================================
-        # 16. COMPARISON SLIDER
-        # ==============================================
+        # ====================================================
+        # 16. BEFORE / AFTER COMPARISON
+        # ====================================================
 
         st.write("")
         st.divider()
@@ -899,7 +928,10 @@ if uploaded_file is not None:
 
         comparison_height = min(
             1600,
-            max(350, int(1500 * original.height / original.width) + 40)
+            max(
+                350,
+                int(1500 * original.height / original.width) + 40
+            )
         )
 
         components.html(
@@ -908,10 +940,9 @@ if uploaded_file is not None:
             scrolling=False
         )
 
-
-        # ==============================================
+        # ====================================================
         # 17. FINAL RESULTS
-        # ==============================================
+        # ====================================================
 
         st.divider()
 
@@ -937,10 +968,9 @@ if uploaded_file is not None:
                 use_container_width=True
             )
 
-
-        # ==============================================
+        # ====================================================
         # 18. DOWNLOADS
-        # ==============================================
+        # ====================================================
 
         st.divider()
 
@@ -969,17 +999,14 @@ if uploaded_file is not None:
             )
 
 
-# ==================================================
+# ============================================================
 # 19. HOW IT WORKS
-# ==================================================
-
-st.markdown(
-    '<div id="how-it-works"></div>',
-    unsafe_allow_html=True
-)
+# ============================================================
 
 st.write("")
 st.divider()
+
+st.markdown('<div id="how-it-works"></div>', unsafe_allow_html=True)
 
 st.markdown("## How ColorizeAI Works")
 
@@ -1026,9 +1053,9 @@ with f3:
         )
 
 
-# ==================================================
+# ============================================================
 # 20. TECHNOLOGY
-# ==================================================
+# ============================================================
 
 st.write("")
 st.divider()
@@ -1058,43 +1085,48 @@ with t4:
         st.caption("Web Application")
 
 
-# ==================================================
+# ============================================================
 # 21. PROJECT INFORMATION
-# ==================================================
+# ============================================================
+
+st.write("")
+st.divider()
 
 st.markdown(
     '<div id="project-information"></div>',
     unsafe_allow_html=True
 )
 
-st.write("")
-st.divider()
-
 st.markdown("## 📘 Project Information")
 
 st.caption(
-    "Learn about the problem, dataset, GAN architecture, training process "
-    "and current scope of ColorizeAI."
+    "Learn about the problem, dataset, GAN architecture, "
+    "training process and current scope of ColorizeAI."
 )
+
+
+# ABOUT THE PROJECT
 
 with st.container(border=True):
 
     st.markdown("### 🎯 About the Project")
 
     st.write(
-        "ColorizeAI is an AI-based image colorization application that predicts "
-        "plausible color information for grayscale photographs. It uses a "
-        "Generative Adversarial Network (GAN) with an Improved U-Net Generator "
-        "to estimate the two chrominance channels of an image."
+        "ColorizeAI is an AI-based image colorization application "
+        "that predicts plausible color information for grayscale "
+        "photographs. It uses a Generative Adversarial Network (GAN) "
+        "with an Improved U-Net Generator to estimate the two "
+        "chrominance channels of an image."
     )
 
     st.markdown("**Problem statement**")
 
     st.write(
-        "Black-and-white photographs contain brightness and structural "
-        "information but do not contain their original color channels. "
-        "Manually colorizing them can be time-consuming. This project explores "
-        "deep learning as an approach for automatically predicting color."
+        "Black-and-white photographs contain brightness and "
+        "structural information but do not contain their original "
+        "color channels. Manually colorizing them can be time-consuming. "
+        "This project explores deep learning as an approach for "
+        "automatically predicting color."
     )
 
     st.markdown("**Project objectives**")
@@ -1107,6 +1139,8 @@ with st.container(border=True):
     """)
 
 
+# GAN ARCHITECTURE
+
 with st.container(border=True):
 
     st.markdown("### 🧠 GAN Architecture")
@@ -1118,11 +1152,12 @@ with st.container(border=True):
         st.markdown("#### Improved U-Net Generator")
 
         st.write(
-            "The generator receives the L (lightness) channel and predicts "
-            "the two AB (chrominance) channels. Its encoder extracts image "
-            "features, while its decoder reconstructs color information. "
-            "Skip connections pass spatial details from encoder layers to "
-            "corresponding decoder layers."
+            "The generator receives the L (lightness) channel "
+            "and predicts the two AB (chrominance) channels. "
+            "Its encoder extracts image features, while its "
+            "decoder reconstructs color information. Skip "
+            "connections pass spatial details from encoder "
+            "layers to corresponding decoder layers."
         )
 
     with arch2:
@@ -1130,18 +1165,22 @@ with st.container(border=True):
         st.markdown("#### PatchGAN Discriminator")
 
         st.write(
-            "The discriminator evaluates local image patches to distinguish "
-            "real LAB color information from generated color information. "
-            "Its adversarial feedback helps train the generator to produce "
+            "The discriminator evaluates local image patches "
+            "to distinguish real LAB color information from "
+            "generated color information. Its adversarial "
+            "feedback helps train the generator to produce "
             "more realistic-looking color predictions."
         )
 
     st.info(
-        "The deployed application loads the trained Improved U-Net Generator. "
-        "The discriminator was used during training and is not needed for "
-        "the application's image-generation step."
+        "The deployed application loads the trained Improved "
+        "U-Net Generator. The discriminator was used during "
+        "training and is not needed for the application's "
+        "image-generation step."
     )
 
+
+# DATASET AND PREPROCESSING
 
 with st.container(border=True):
 
@@ -1159,8 +1198,9 @@ with st.container(border=True):
         st.metric("Model input", "128 × 128")
 
     st.write(
-        "The project used the Oxford-IIIT Pet dataset with the trainval split. "
-        "Images were converted from RGB to LAB color space for model training."
+        "The project used the Oxford-IIIT Pet dataset with "
+        "the trainval split. Images were converted from RGB "
+        "to LAB color space for model training."
     )
 
     st.markdown("""
@@ -1174,18 +1214,22 @@ with st.container(border=True):
     """)
 
     st.caption(
-        "At inference time, the uploaded image is resized proportionally to fit "
-        "the 128 × 128 input canvas, with neutral padding where required."
+        "At inference time, the uploaded image is resized "
+        "proportionally to fit the 128 × 128 input canvas, "
+        "with neutral padding where required."
     )
 
+
+# TRAINING METHODOLOGY
 
 with st.container(border=True):
 
     st.markdown("### ⚙️ Training Methodology")
 
     st.write(
-        "Training was carried out in two stages: initial U-Net GAN training, "
-        "followed by fine-tuning with the Improved U-Net Generator."
+        "Training was carried out in two stages: initial "
+        "U-Net GAN training, followed by fine-tuning with "
+        "the Improved U-Net Generator."
     )
 
     train1, train2 = st.columns(2)
@@ -1214,19 +1258,21 @@ with st.container(border=True):
         """)
 
     st.caption(
-        "The training configuration used Adam betas of (0.5, 0.999). "
-        "The original GAN used an L1 loss weight of 100."
+        "The training configuration used Adam betas of "
+        "(0.5, 0.999). The original GAN used an L1 loss weight of 100."
     )
 
+
+# TRAINING SNAPSHOT
 
 with st.container(border=True):
 
     st.markdown("### 📊 Training Snapshot")
 
     st.write(
-        "These are the recorded losses from epoch 10 of the improved training "
-        "stage. They are training losses, not test accuracy or a universal "
-        "image-quality score."
+        "These are the recorded losses from epoch 10 of "
+        "the improved training stage. They are training "
+        "losses, not test accuracy or a universal image-quality score."
     )
 
     loss1, loss2, loss3, loss4 = st.columns(4)
@@ -1243,6 +1289,8 @@ with st.container(border=True):
     with loss4:
         st.metric("L1 loss", "0.0836")
 
+
+# TECHNOLOGIES USED
 
 with st.container(border=True):
 
@@ -1267,35 +1315,39 @@ with st.container(border=True):
         st.caption("Web application")
 
     st.write(
-        "The trained generator weights are hosted on Hugging Face and are "
-        "downloaded by the application when the model is first loaded."
+        "The trained generator weights are hosted on Hugging Face "
+        "and are downloaded by the application when the model is "
+        "first loaded."
     )
 
+
+# SCOPE AND LIMITATIONS
 
 with st.container(border=True):
 
     st.markdown("### ⚠️ Scope & Limitations")
 
     st.markdown("""
-    - The model was trained using the Oxford-IIIT Pet trainval dataset, so
-      performance on unrelated image categories may vary.
-    - Colorization is a prediction. The model cannot know the exact original
-      colors of a historical photograph from grayscale pixels alone.
-    - The network processes a 128 × 128 input, which can limit fine-detail
-      recovery in large photographs.
-    - Results depend on image quality, subject matter, lighting and patterns
-      learned during training.
+    - The model was trained using the Oxford-IIIT Pet trainval dataset,
+      so performance on unrelated image categories may vary.
+    - Colorization is a prediction. The model cannot know the exact
+      original colors of a historical photograph from grayscale pixels alone.
+    - The network processes a 128 × 128 input, which can limit
+      fine-detail recovery in large photographs.
+    - Results depend on image quality, subject matter, lighting
+      and patterns learned during training.
     """)
 
     st.caption(
-        "ColorizeAI generates plausible colorized results; it does not guarantee "
-        "historically accurate colors or restore missing photographic detail."
+        "ColorizeAI generates plausible colorized results; it does "
+        "not guarantee historically accurate colors or restore "
+        "missing photographic detail."
     )
 
 
-# ==================================================
+# ============================================================
 # 22. FOOTER
-# ==================================================
+# ============================================================
 
 st.write("")
 st.divider()
@@ -1303,15 +1355,20 @@ st.divider()
 with st.container(border=True):
 
     st.markdown(
-        "<h2 style='text-align:center;color:#c4b5fd;'>"
-        "🎨 ColorizeAI</h2>",
+        """
+        <h2 style="text-align:center;color:#c4b5fd;">
+        🎨 ColorizeAI
+        </h2>
+        """,
         unsafe_allow_html=True
     )
 
     st.markdown(
-        "<p style='text-align:center;'>"
-        "Bringing memories back to life with Artificial Intelligence."
-        "</p>",
+        """
+        <p style="text-align:center;">
+        Bringing memories back to life with Artificial Intelligence.
+        </p>
+        """,
         unsafe_allow_html=True
     )
 
