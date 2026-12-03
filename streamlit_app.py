@@ -165,7 +165,7 @@ a[href="#project-information"]:hover {
     transform: translateY(-2px);
 }
 
-/* Hero section */
+/* Hero heading */
 
 .hero-heading {
     font-family: 'Outfit', sans-serif;
@@ -186,110 +186,7 @@ a[href="#project-information"]:hover {
     line-height: 1.8;
 }
 
-.hero-visual {
-    position: relative;
-    min-height: 350px;
-    padding: 22px;
-    border-radius: 24px;
-    border: 1px solid rgba(167,139,250,.28);
-    background:
-        radial-gradient(circle at 75% 25%, #55308c 0%, transparent 38%),
-        linear-gradient(145deg,#21183e,#111426);
-    box-shadow: 0 15px 45px rgba(124,58,237,.16);
-    overflow: hidden;
-}
-
-.visual-title {
-    color: #e9ddff;
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 1px;
-}
-
-.visual-landscape {
-    display: flex;
-    height: 220px;
-    margin-top: 24px;
-    border-radius: 16px;
-    overflow: hidden;
-    border: 1px solid rgba(255,255,255,.15);
-}
-
-.landscape-half {
-    position: relative;
-    width: 50%;
-    overflow: hidden;
-}
-
-.landscape-half.before {
-    background: linear-gradient(#b6b6b6 0%,#777 58%,#454545 100%);
-}
-
-.landscape-half.after {
-    background: linear-gradient(#8c55c8 0%,#e4a5bc 55%,#386b65 100%);
-}
-
-.sun {
-    position: absolute;
-    width: 55px;
-    height: 55px;
-    border-radius: 50%;
-    top: 28px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #eeeeee;
-    box-shadow: 0 0 25px rgba(255,255,255,.4);
-}
-
-.after .sun {
-    background: #ffd99b;
-    box-shadow: 0 0 30px #ffd99b88;
-}
-
-.mountain {
-    position: absolute;
-    bottom: 0;
-    width: 0;
-    height: 0;
-    border-left: 100px solid transparent;
-    border-right: 100px solid transparent;
-    border-bottom: 140px solid #555;
-}
-
-.before .mountain {
-    border-bottom-color: #555;
-}
-
-.after .mountain {
-    border-bottom-color: #315b70;
-}
-
-.mountain.second {
-    left: 40px;
-    border-left-width: 85px;
-    border-right-width: 85px;
-    border-bottom-width: 105px;
-}
-
-.after .mountain.second {
-    border-bottom-color: #416f62;
-}
-
-.visual-divider {
-    width: 3px;
-    background: white;
-    box-shadow: 0 0 12px white;
-}
-
-.visual-labels {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 12px;
-    color: #d8b4fe;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
-}
+/* Gallery */
 
 .gallery-card {
     background: linear-gradient(145deg, #1c1934, #111426);
@@ -560,7 +457,7 @@ def create_comparison_viewer(original, colorized):
         border-radius: 18px;
         aspect-ratio: {width} / {height};
         background: #151329;
-        box-shadow: 0 10px 35px rgba(124, 58, 237, 0.18);
+        box-shadow: 0 10px 35px rgba(124,58,237,.18);
         user-select: none;
     }}
 
@@ -597,15 +494,15 @@ def create_comparison_viewer(original, colorized):
         width: 54px;
         height: 54px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #9333ea, #c084fc);
+        background: linear-gradient(135deg,#9333ea,#c084fc);
         border: 3px solid white;
-        transform: translate(-50%, -50%);
+        transform: translate(-50%,-50%);
         display: flex;
         align-items: center;
         justify-content: center;
         color: white;
         font-size: 21px;
-        box-shadow: 0 0 22px rgba(168, 85, 247, 0.6);
+        box-shadow: 0 0 22px rgba(168,85,247,.6);
     }}
 
     .image-label {{
@@ -623,12 +520,12 @@ def create_comparison_viewer(original, colorized):
 
     .before-label {{
         left: 18px;
-        background: rgba(15, 15, 25, 0.75);
+        background: rgba(15,15,25,.75);
     }}
 
     .after-label {{
         right: 18px;
-        background: rgba(124, 58, 237, 0.85);
+        background: rgba(124,58,237,.85);
     }}
 
     .comparison-input {{
@@ -702,7 +599,10 @@ def create_comparison_viewer(original, colorized):
 # 8. NAVIGATION
 # ==================================================
 
-st.markdown('<div id="home"></div>', unsafe_allow_html=True)
+st.markdown(
+    '<div id="home"></div>',
+    unsafe_allow_html=True
+)
 
 nav1, nav2 = st.columns([3, 1])
 
@@ -740,10 +640,13 @@ st.divider()
 
 
 # ==================================================
-# 9. NEW HERO SECTION
+# 9. PREMIUM HERO SECTION
 # ==================================================
 
-hero_left, hero_right = st.columns([1.1, 1], gap="large")
+hero_left, hero_right = st.columns(
+    [1.1, 1],
+    gap="large"
+)
 
 with hero_left:
 
@@ -781,83 +684,256 @@ with hero_left:
     if st.button(
         "✨ Start Colorizing",
         type="primary",
-        use_container_width=False
+        use_container_width=True
     ):
-        st.markdown(
-            '<div id="colorize"></div>',
-            unsafe_allow_html=True
-        )
-        st.components.v1.html(
-            """
-            <script>
-            window.parent.location.hash = "colorize";
-            </script>
-            """,
-            height=0
-        )
-
-    st.write("")
+        st.session_state.go_to_upload = True
 
     st.caption(
         "AI-powered image colorization · Improved U-Net GAN"
     )
 
 
+# ==================================================
+# 10. HERO VISUAL — HTML COMPONENT
+# ==================================================
+
 with hero_right:
 
-    st.markdown(
-        """
-<div class="hero-visual">
+    hero_visual_html = """
+    <!DOCTYPE html>
+    <html>
+    <head>
 
-    <div class="visual-title">
-        ✨ SEE THE TRANSFORMATION
-    </div>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <div class="visual-landscape">
+    <style>
 
-        <div class="landscape-half before">
+    * {
+        box-sizing: border-box;
+    }
 
-            <div class="sun"></div>
-            <div class="mountain"></div>
-            <div class="mountain second"></div>
+    body {
+        margin: 0;
+        padding: 8px;
+        background: transparent;
+        font-family: Arial, sans-serif;
+    }
+
+    .hero-card {
+        padding: 24px;
+        min-height: 360px;
+        border-radius: 24px;
+        border: 1px solid rgba(167,139,250,.4);
+
+        background:
+            radial-gradient(
+                circle at 75% 20%,
+                #55308c 0%,
+                transparent 42%
+            ),
+            linear-gradient(145deg,#21183e,#111426);
+
+        box-shadow: 0 15px 45px rgba(124,58,237,.2);
+        color: white;
+    }
+
+    .visual-title {
+        color: #e9ddff;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        margin-bottom: 22px;
+    }
+
+    .landscape {
+        display: flex;
+        height: 230px;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 16px;
+        border: 1px solid rgba(255,255,255,.2);
+    }
+
+    .half {
+        position: relative;
+        width: 50%;
+        overflow: hidden;
+    }
+
+    .before {
+        background: linear-gradient(
+            180deg,
+            #999999 0%,
+            #666666 60%,
+            #414141 100%
+        );
+    }
+
+    .after {
+        background: linear-gradient(
+            180deg,
+            #7653a9 0%,
+            #e3a1ae 55%,
+            #42766a 100%
+        );
+    }
+
+    .sun {
+        position: absolute;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        top: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #eeeeee;
+    }
+
+    .after .sun {
+        background: #ffe0a0;
+        box-shadow: 0 0 30px #ffe0a088;
+    }
+
+    .mountain {
+        position: absolute;
+        bottom: 0;
+        left: -25px;
+        width: 0;
+        height: 0;
+        border-left: 115px solid transparent;
+        border-right: 115px solid transparent;
+        border-bottom: 145px solid #555555;
+    }
+
+    .before .mountain {
+        border-bottom-color: #555555;
+    }
+
+    .after .mountain {
+        border-bottom-color: #315b70;
+    }
+
+    .mountain.second {
+        left: 45px;
+        border-left-width: 90px;
+        border-right-width: 90px;
+        border-bottom-width: 105px;
+    }
+
+    .before .mountain.second {
+        border-bottom-color: #777777;
+    }
+
+    .after .mountain.second {
+        border-bottom-color: #416f62;
+    }
+
+    .divider {
+        width: 3px;
+        background: white;
+        box-shadow: 0 0 12px white;
+        z-index: 2;
+    }
+
+    .labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 15px;
+        color: #d8b4fe;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .description {
+        margin-top: 22px;
+        color: #aaa4c0;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    </style>
+    </head>
+
+    <body>
+
+    <div class="hero-card">
+
+        <div class="visual-title">
+            ✨ SEE THE TRANSFORMATION
+        </div>
+
+        <div class="landscape">
+
+            <div class="half before">
+
+                <div class="sun"></div>
+
+                <div class="mountain"></div>
+
+                <div class="mountain second"></div>
+
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="half after">
+
+                <div class="sun"></div>
+
+                <div class="mountain"></div>
+
+                <div class="mountain second"></div>
+
+            </div>
 
         </div>
 
-        <div class="visual-divider"></div>
+        <div class="labels">
+            <span>GRAYSCALE</span>
+            <span>COLOR CONCEPT</span>
+        </div>
 
-        <div class="landscape-half after">
-
-            <div class="sun"></div>
-            <div class="mountain"></div>
-            <div class="mountain second"></div>
-
+        <div class="description">
+            Discover how artificial intelligence can transform
+            grayscale photographs into colorful memories.
+            <br><br>
+            Powered by the Improved U-Net GAN.
         </div>
 
     </div>
 
-    <div class="visual-labels">
-        <span>GRAYSCALE</span>
-        <span>COLOR CONCEPT</span>
-    </div>
+    </body>
+    </html>
+    """
 
-    <div style="
-        margin-top:22px;
-        color:#aaa4c0;
-        font-size:13px;
-        line-height:1.6;
-    ">
-        A visual illustration of the colorization process.
-        Actual output is generated by your trained GAN model.
-    </div>
-
-</div>
-        """,
-        unsafe_allow_html=True
+    components.html(
+        hero_visual_html,
+        height=410,
+        scrolling=False
     )
 
 
 # ==================================================
-# 10. PROJECT METRICS
+# 11. START COLORIZING BUTTON ACTION
+# ==================================================
+
+if st.session_state.get("go_to_upload", False):
+
+    st.session_state.go_to_upload = False
+
+    components.html(
+        """
+        <script>
+        window.parent.location.hash = "colorize";
+        </script>
+        """,
+        height=0
+    )
+
+
+# ==================================================
+# 12. PROJECT METRICS
 # ==================================================
 
 st.write("")
@@ -882,7 +958,7 @@ with m3:
 
 
 # ==================================================
-# 11. SAMPLE TRANSFORMATION GALLERY
+# 13. SAMPLE TRANSFORMATION GALLERY
 # ==================================================
 
 st.write("")
@@ -944,7 +1020,7 @@ st.caption(
 
 
 # ==================================================
-# 12. IMAGE UPLOAD
+# 14. IMAGE UPLOAD
 # ==================================================
 
 st.markdown(
@@ -979,7 +1055,7 @@ with st.container(border=True):
 
 
 # ==================================================
-# 13. PROCESS UPLOADED IMAGE
+# 15. PROCESS UPLOADED IMAGE
 # ==================================================
 
 if uploaded_file is not None:
@@ -1025,7 +1101,7 @@ if uploaded_file is not None:
 
 
     # ==================================================
-    # 14. GENERATE COLORIZED IMAGE
+    # 16. GENERATE COLORIZED IMAGE
     # ==================================================
 
     if st.button(
@@ -1085,7 +1161,7 @@ if uploaded_file is not None:
 
 
     # ==================================================
-    # 15. DISPLAY RESULTS
+    # 17. DISPLAY RESULTS
     # ==================================================
 
     if (
@@ -1099,11 +1175,6 @@ if uploaded_file is not None:
         st.success(
             "Your photograph has been colorized successfully!"
         )
-
-
-        # ==============================================
-        # 16. COMPARISON SLIDER
-        # ==============================================
 
         st.write("")
         st.divider()
@@ -1121,8 +1192,11 @@ if uploaded_file is not None:
         )
 
         comparison_height = min(
-            750,
-            max(300, int(700 * original.height / original.width))
+            1600,
+            max(
+                350,
+                int(1500 * original.height / original.width) + 40
+            )
         )
 
         components.html(
@@ -1130,11 +1204,6 @@ if uploaded_file is not None:
             height=comparison_height,
             scrolling=False
         )
-
-
-        # ==============================================
-        # 17. FINAL RESULTS
-        # ==============================================
 
         st.divider()
 
@@ -1159,11 +1228,6 @@ if uploaded_file is not None:
                 sharpened,
                 use_container_width=True
             )
-
-
-        # ==============================================
-        # 18. DOWNLOADS
-        # ==============================================
 
         st.divider()
 
@@ -1191,7 +1255,7 @@ if uploaded_file is not None:
                 use_container_width=True
             )
             # ==================================================
-# 19. HOW IT WORKS
+# 18. HOW IT WORKS
 # ==================================================
 
 st.markdown(
@@ -1248,7 +1312,7 @@ with f3:
 
 
 # ==================================================
-# 20. TECHNOLOGY
+# 19. TECHNOLOGY
 # ==================================================
 
 st.write("")
@@ -1280,7 +1344,7 @@ with t4:
 
 
 # ==================================================
-# 21. PROJECT INFORMATION
+# 20. PROJECT INFORMATION
 # ==================================================
 
 st.markdown(
@@ -1298,6 +1362,8 @@ st.caption(
     "and current scope of ColorizeAI."
 )
 
+
+# ABOUT THE PROJECT
 
 with st.container(border=True):
 
@@ -1328,6 +1394,8 @@ with st.container(border=True):
     - Provide a web interface to upload, preview, colorize and download images.
     """)
 
+
+# GAN ARCHITECTURE
 
 with st.container(border=True):
 
@@ -1365,6 +1433,8 @@ with st.container(border=True):
     )
 
 
+# DATASET AND PREPROCESSING
+
 with st.container(border=True):
 
     st.markdown("### 🗂️ Dataset & Preprocessing")
@@ -1400,6 +1470,8 @@ with st.container(border=True):
         "the 128 × 128 input canvas, with neutral padding where required."
     )
 
+
+# TRAINING METHODOLOGY
 
 with st.container(border=True):
 
@@ -1441,6 +1513,8 @@ with st.container(border=True):
     )
 
 
+# TRAINING SNAPSHOT
+
 with st.container(border=True):
 
     st.markdown("### 📊 Training Snapshot")
@@ -1465,6 +1539,8 @@ with st.container(border=True):
     with loss4:
         st.metric("L1 loss", "0.0836")
 
+
+# TECHNOLOGIES USED
 
 with st.container(border=True):
 
@@ -1494,6 +1570,8 @@ with st.container(border=True):
     )
 
 
+# SCOPE AND LIMITATIONS
+
 with st.container(border=True):
 
     st.markdown("### ⚠️ Scope & Limitations")
@@ -1516,7 +1594,7 @@ with st.container(border=True):
 
 
 # ==================================================
-# 22. FOOTER
+# 21. FOOTER
 # ==================================================
 
 st.write("")
