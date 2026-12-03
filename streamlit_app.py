@@ -37,6 +37,7 @@ COLOR_STRENGTH = 0.70
 
 st.markdown("""
 <style>
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
 
 .stApp {
@@ -170,20 +171,34 @@ div[data-testid="stAlert"] {
     font-weight: 800;
 }
 
-.nav-caption {
-    color: #aaa4c0;
-    font-size: 12px;
-    text-align: right;
-    padding-top: 10px;
+/* PREMIUM NAVIGATION BUTTONS */
+
+a[href="#home"],
+a[href="#colorize"],
+a[href="#how-it-works"],
+a[href="#project-information"] {
+    display: inline-block;
+    text-decoration: none !important;
+    color: #e9ddff !important;
+    background: rgba(124, 58, 237, 0.13);
+    border: 1px solid rgba(167, 139, 250, 0.25);
+    padding: 9px 18px;
+    border-radius: 12px;
+    font-weight: 600;
+    transition: all 0.25s ease;
 }
 
-a {
-    color: #c4b5fd !important;
+a[href="#home"]:hover,
+a[href="#colorize"]:hover,
+a[href="#how-it-works"]:hover,
+a[href="#project-information"]:hover {
+    background: linear-gradient(100deg, #7c3aed, #a855f7);
+    color: white !important;
+    border-color: #c084fc;
+    box-shadow: 0 5px 20px rgba(168, 85, 247, 0.3);
+    transform: translateY(-2px);
 }
 
-a:hover {
-    color: #e9d5ff !important;
-}
 </style>
 """, unsafe_allow_html=True)
 
@@ -277,8 +292,6 @@ def colorize_image(image, generator, device):
 
     original_height, original_width = L.shape
 
-    # Preserve aspect ratio while fitting the image into 128x128.
-
     scale = min(
         IMAGE_SIZE / original_width,
         IMAGE_SIZE / original_height
@@ -306,15 +319,11 @@ def colorize_image(image, generator, device):
         left:left + new_width
     ] = resized_L.astype(np.float32)
 
-    # Normalize L channel.
-
     input_L = (input_L / 127.5) - 1.0
 
     input_tensor = torch.from_numpy(
         input_L
     ).unsqueeze(0).unsqueeze(0).to(device)
-
-    # Generate AB channels.
 
     with torch.no_grad():
         predicted_AB = generator(input_tensor)
@@ -324,8 +333,6 @@ def colorize_image(image, generator, device):
         .cpu()
         .numpy()
     )
-
-    # Remove padding.
 
     predicted_AB = predicted_AB[
         :,
@@ -338,19 +345,13 @@ def colorize_image(image, generator, device):
         (1, 2, 0)
     )
 
-    # Resize predicted color channels to original dimensions.
-
     predicted_AB = cv2.resize(
         predicted_AB,
         (original_width, original_height),
         interpolation=cv2.INTER_CUBIC
     )
 
-    # Denormalize AB channels.
-
     predicted_AB = predicted_AB * 128.0 + 128.0
-
-    # Blend predicted color with original AB channels.
 
     original_AB = lab[:, :, 1:3].astype(np.float32)
 
@@ -366,14 +367,10 @@ def colorize_image(image, generator, device):
     output_LAB[:, :, 0] = L
     output_LAB[:, :, 1:3] = blended_AB.astype(np.uint8)
 
-    # Convert LAB back to RGB.
-
     colorized = cv2.cvtColor(
         output_LAB,
         cv2.COLOR_LAB2RGB
     )
-
-    # Apply mild sharpening.
 
     sharpened = Image.fromarray(
         colorized
@@ -421,6 +418,7 @@ def create_comparison_viewer(original, colorized):
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <style>
+
     * {{ box-sizing: border-box; }}
 
     body {{
@@ -518,6 +516,7 @@ def create_comparison_viewer(original, colorized):
         z-index: 10;
         margin: 0;
     }}
+
     </style>
     </head>
 
@@ -557,21 +556,25 @@ def create_comparison_viewer(original, colorized):
     </div>
 
     <script>
+
     const slider = document.getElementById("slider");
     const afterImage = document.getElementById("afterImage");
     const divider = document.getElementById("divider");
 
     function updateComparison() {{
+
         const value = slider.value;
 
         afterImage.style.clipPath =
             `inset(0 ${{100 - value}}% 0 0)`;
 
         divider.style.left = value + "%";
+
     }}
 
     slider.addEventListener("input", updateComparison);
     updateComparison();
+
     </script>
 
     </body>
@@ -583,22 +586,25 @@ def create_comparison_viewer(original, colorized):
 # 8. TOP NAVIGATION
 # ============================================================
 
-# IMPORTANT:
-# This navigation uses Markdown links, not custom HTML.
-# It will not display <div> tags as text.
-
 nav1, nav2 = st.columns([2, 3])
 
 with nav1:
+
     st.markdown(
         '<div class="nav-brand">🎨 ColorizeAI</div>',
         unsafe_allow_html=True
     )
 
 with nav2:
+
     st.markdown(
         """
-        <div style="text-align:right; color:#aaa4c0; font-size:13px;">
+        <div style="
+            text-align:right;
+            color:#aaa4c0;
+            font-size:13px;
+            padding-top:10px;
+        ">
         AI IMAGE RESTORATION
         </div>
         """,
@@ -623,7 +629,7 @@ st.divider()
 
 
 # ============================================================
-# 9. HOME / HERO
+# 9. HERO SECTION
 # ============================================================
 
 st.markdown('<div id="home"></div>', unsafe_allow_html=True)
@@ -781,9 +787,7 @@ with st.container(border=True):
         key="photo_uploader"
     )
 
-    st.caption(
-        "For best results, upload a clear photograph."
-    )
+    st.caption("For best results, upload a clear photograph.")
 
 
 # ============================================================
@@ -908,7 +912,7 @@ if uploaded_file is not None:
         )
 
         # ====================================================
-        # 16. BEFORE / AFTER COMPARISON
+        # 16. COMPARISON SLIDER
         # ====================================================
 
         st.write("")
