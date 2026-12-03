@@ -68,6 +68,12 @@ h1, h2, h3 {
     color: #ffffff;
 }
 
+hr {
+    margin-top: 12px !important;
+    margin-bottom: 24px !important;
+    border-color: rgba(167,139,250,.22) !important;
+}
+
 .stButton > button {
     background: linear-gradient(100deg, #7c3aed, #a855f7);
     color: white;
@@ -131,6 +137,160 @@ div[data-testid="stAlert"] {
     border-radius: 12px;
 }
 
+/* Navigation */
+
+a[href="#home"],
+a[href="#colorize"],
+a[href="#how-it-works"],
+a[href="#project-information"] {
+    display: inline-block;
+    text-decoration: none !important;
+    color: #e9ddff !important;
+    background: rgba(124,58,237,.13);
+    border: 1px solid rgba(167,139,250,.25);
+    padding: 9px 18px;
+    border-radius: 12px;
+    font-weight: 600;
+    transition: all .25s ease;
+}
+
+a[href="#home"]:hover,
+a[href="#colorize"]:hover,
+a[href="#how-it-works"]:hover,
+a[href="#project-information"]:hover {
+    background: linear-gradient(100deg,#7c3aed,#a855f7);
+    color: white !important;
+    border-color: #c084fc;
+    box-shadow: 0 5px 20px rgba(168,85,247,.3);
+    transform: translateY(-2px);
+}
+
+/* Hero section */
+
+.hero-heading {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(38px, 5vw, 60px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -1.5px;
+    background: linear-gradient(100deg,#ffffff,#d8b4fe,#a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 18px;
+}
+
+.hero-description {
+    color: #c4b5fd;
+    font-size: 17px;
+    line-height: 1.8;
+}
+
+.hero-visual {
+    position: relative;
+    min-height: 350px;
+    padding: 22px;
+    border-radius: 24px;
+    border: 1px solid rgba(167,139,250,.28);
+    background:
+        radial-gradient(circle at 75% 25%, #55308c 0%, transparent 38%),
+        linear-gradient(145deg,#21183e,#111426);
+    box-shadow: 0 15px 45px rgba(124,58,237,.16);
+    overflow: hidden;
+}
+
+.visual-title {
+    color: #e9ddff;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.visual-landscape {
+    display: flex;
+    height: 220px;
+    margin-top: 24px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.15);
+}
+
+.landscape-half {
+    position: relative;
+    width: 50%;
+    overflow: hidden;
+}
+
+.landscape-half.before {
+    background: linear-gradient(#b6b6b6 0%,#777 58%,#454545 100%);
+}
+
+.landscape-half.after {
+    background: linear-gradient(#8c55c8 0%,#e4a5bc 55%,#386b65 100%);
+}
+
+.sun {
+    position: absolute;
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #eeeeee;
+    box-shadow: 0 0 25px rgba(255,255,255,.4);
+}
+
+.after .sun {
+    background: #ffd99b;
+    box-shadow: 0 0 30px #ffd99b88;
+}
+
+.mountain {
+    position: absolute;
+    bottom: 0;
+    width: 0;
+    height: 0;
+    border-left: 100px solid transparent;
+    border-right: 100px solid transparent;
+    border-bottom: 140px solid #555;
+}
+
+.before .mountain {
+    border-bottom-color: #555;
+}
+
+.after .mountain {
+    border-bottom-color: #315b70;
+}
+
+.mountain.second {
+    left: 40px;
+    border-left-width: 85px;
+    border-right-width: 85px;
+    border-bottom-width: 105px;
+}
+
+.after .mountain.second {
+    border-bottom-color: #416f62;
+}
+
+.visual-divider {
+    width: 3px;
+    background: white;
+    box-shadow: 0 0 12px white;
+}
+
+.visual-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    color: #d8b4fe;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
 .gallery-card {
     background: linear-gradient(145deg, #1c1934, #111426);
     border: 1px solid #7544c766;
@@ -162,64 +322,6 @@ div[data-testid="stAlert"] {
     color: #aaa4c0;
     font-size: 14px;
     line-height: 1.6;
-}
-
-/* Navigation spacing */
-
-hr {
-    margin-top: 12px !important;
-    margin-bottom: 24px !important;
-    border-color: rgba(167,139,250,.22) !important;
-}
-
-/* Navigation pill buttons */
-
-a[href="#home"],
-a[href="#colorize"],
-a[href="#how-it-works"],
-a[href="#project-information"] {
-    display: inline-block;
-    text-decoration: none !important;
-    color: #e9ddff !important;
-    background: rgba(124,58,237,.13);
-    border: 1px solid rgba(167,139,250,.25);
-    padding: 9px 18px;
-    border-radius: 12px;
-    font-weight: 600;
-    transition: all .25s ease;
-}
-
-a[href="#home"]:hover,
-a[href="#colorize"]:hover,
-a[href="#how-it-works"]:hover,
-a[href="#project-information"]:hover {
-    background: linear-gradient(100deg,#7c3aed,#a855f7);
-    color: white !important;
-    border-color: #c084fc;
-    box-shadow: 0 5px 20px rgba(168,85,247,.3);
-    transform: translateY(-2px);
-}
-
-/* Premium gradient hero heading */
-
-.hero-title {
-    text-align: center;
-    font-family: 'Outfit', sans-serif;
-    font-size: clamp(38px,6vw,68px);
-    font-weight: 800;
-    line-height: 1.08;
-    letter-spacing: -1.5px;
-    background: linear-gradient(
-        100deg,
-        #fff 12%,
-        #d8b4fe 52%,
-        #a78bfa 92%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 5px 24px rgba(168,85,247,.18));
-    margin: 22px 0 14px;
 }
 
 </style>
@@ -638,40 +740,124 @@ st.divider()
 
 
 # ==================================================
-# 9. HERO
+# 9. NEW HERO SECTION
 # ==================================================
 
-st.markdown('<div id="hero"></div>', unsafe_allow_html=True)
+hero_left, hero_right = st.columns([1.1, 1], gap="large")
 
-with st.container(border=True):
+with hero_left:
 
-    st.markdown("✦ POWERED BY GENERATIVE AI")
+    st.write("")
+    st.write("")
 
     st.markdown(
-        "<h1 class='hero-title'>"
-        "Bring Memories<br>Back to Life.</h1>",
+        "<span style='background:#39215e;color:#d8b4fe;"
+        "padding:8px 14px;border-radius:30px;font-size:12px;"
+        "font-weight:700;letter-spacing:1px;'>"
+        "✦ POWERED BY GENERATIVE AI</span>",
+        unsafe_allow_html=True
+    )
+
+    st.write("")
+
+    st.markdown(
+        "<div class='hero-heading'>"
+        "Bring Memories<br>Back to Life."
+        "</div>",
         unsafe_allow_html=True
     )
 
     st.markdown(
-        "<p style='text-align:center;color:#c4b5fd;font-size:20px;'>"
-        "Restore the colors. Relive the moments.</p>",
+        "<div class='hero-description'>"
+        "Restore the colors. Relive the moments.<br>"
+        "Transform black-and-white photographs into "
+        "vibrant memories using deep learning and GAN technology."
+        "</div>",
         unsafe_allow_html=True
     )
 
-    st.markdown(
-        "<p style='text-align:center;'>"
-        "Transform black-and-white photographs into vibrant, "
-        "colorful memories using deep learning and GAN technology."
-        "</p>",
-        unsafe_allow_html=True
+    st.write("")
+
+    if st.button(
+        "✨ Start Colorizing",
+        type="primary",
+        use_container_width=False
+    ):
+        st.markdown(
+            '<div id="colorize"></div>',
+            unsafe_allow_html=True
+        )
+        st.components.v1.html(
+            """
+            <script>
+            window.parent.location.hash = "colorize";
+            </script>
+            """,
+            height=0
+        )
+
+    st.write("")
+
+    st.caption(
+        "AI-powered image colorization · Improved U-Net GAN"
     )
+
+
+with hero_right:
+
+    st.markdown("""
+    <div class="hero-visual">
+
+        <div class="visual-title">
+            ✨ SEE THE TRANSFORMATION
+        </div>
+
+        <div class="visual-landscape">
+
+            <div class="landscape-half before">
+
+                <div class="sun"></div>
+                <div class="mountain"></div>
+                <div class="mountain second"></div>
+
+            </div>
+
+            <div class="visual-divider"></div>
+
+            <div class="landscape-half after">
+
+                <div class="sun"></div>
+                <div class="mountain"></div>
+                <div class="mountain second"></div>
+
+            </div>
+
+        </div>
+
+        <div class="visual-labels">
+            <span>GRAYSCALE</span>
+            <span>COLOR CONCEPT</span>
+        </div>
+
+        <div style="
+            margin-top:22px;
+            color:#aaa4c0;
+            font-size:13px;
+            line-height:1.6;
+        ">
+            A visual illustration of the colorization process.
+            Actual output is generated by your trained GAN model.
+        </div>
+
+    </div>
+    """, unsafe_allow_html=True)
 
 
 # ==================================================
 # 10. PROJECT METRICS
 # ==================================================
 
+st.write("")
 st.write("")
 
 m1, m2, m3 = st.columns(3)
@@ -1108,6 +1294,7 @@ st.caption(
     "Learn about the problem, dataset, GAN architecture, training process "
     "and current scope of ColorizeAI."
 )
+
 
 with st.container(border=True):
 
