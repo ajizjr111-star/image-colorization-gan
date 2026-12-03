@@ -28,7 +28,7 @@ REPO_ID = "theajiz/image-colorization-gan"
 MODEL_FILENAME = "colorization_generator.pth"
 
 IMAGE_SIZE = 128
-COLOR_STRENGTH = 0.70
+COLOR_STRENGTH = 0.80
 
 
 # ==================================================
