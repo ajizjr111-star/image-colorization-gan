@@ -164,6 +164,32 @@ div[data-testid="stAlert"] {
     line-height: 1.6;
 }
 
+.top-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 10px 0 24px 0;
+    padding: 12px;
+    background: rgba(21, 21, 42, 0.82);
+    border: 1px solid #7544c766;
+    border-radius: 14px;
+}
+
+.top-nav a {
+    color: #e9ddff !important;
+    text-decoration: none !important;
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.top-nav a:hover {
+    background: #38215e;
+    color: #ffffff !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -348,7 +374,9 @@ def colorize_image(image, generator, device):
     )
 
     return colorized, np.array(sharpened)
-    # ==================================================
+
+
+# ==================================================
 # 7. BEFORE AND AFTER COMPARISON VIEWER
 # ==================================================
 
@@ -552,6 +580,18 @@ with nav2:
 
 st.divider()
 
+# In-page navigation
+st.markdown("""
+<div class="top-nav">
+    <a href="#about-the-project">About</a>
+    <a href="#explore-ai-colorization">Explore</a>
+    <a href="#bring-your-photograph-to-life">Colorize</a>
+    <a href="#how-colorizeai-works">How It Works</a>
+    <a href="#built-with-ai-technology">Technology</a>
+    <a href="#model-evaluation">Evaluation</a>
+</div>
+""", unsafe_allow_html=True)
+
 
 # ==================================================
 # 9. HERO
@@ -580,9 +620,7 @@ with st.container(border=True):
         "</p>",
         unsafe_allow_html=True
     )
-
-
-# ==================================================
+    # ==================================================
 # 10. PROJECT METRICS
 # ==================================================
 
@@ -607,12 +645,68 @@ with m3:
 
 
 # ==================================================
-# 11. SAMPLE TRANSFORMATION GALLERY
+# 11. ABOUT THE PROJECT
 # ==================================================
 
 st.write("")
 st.divider()
 
+st.markdown('<div id="about-the-project"></div>', unsafe_allow_html=True)
+st.markdown("## About the Project")
+
+st.write(
+    "ColorizeAI is a deep-learning application that converts "
+    "black-and-white photographs into color images. It uses a "
+    "Generative Adversarial Network (GAN) with an Improved U-Net "
+    "Generator to predict the missing color information."
+)
+
+about1, about2 = st.columns([1.15, 1])
+
+with about1:
+    with st.container(border=True):
+        st.markdown("### 🎯 Project Objective")
+        st.write(
+            "The objective is to explore automatic image colorization "
+            "using deep learning. The model receives image brightness "
+            "information and predicts the corresponding color channels "
+            "to reconstruct a color photograph."
+        )
+
+        st.markdown("### 🧠 Proposed Approach")
+        st.write(
+            "The application converts an RGB image into LAB color space, "
+            "uses the L channel as input to the trained generator, and "
+            "combines the predicted AB channels with the brightness "
+            "channel to produce the final RGB image."
+        )
+
+with about2:
+    with st.container(border=True):
+        st.markdown("### 📚 Dataset")
+        st.write("Oxford-IIIT Pet dataset")
+        st.markdown("### 🏗️ Model Architecture")
+        st.write("Improved U-Net Generator with PatchGAN training")
+        st.markdown("### 🖼️ Input Resolution")
+        st.write("128 × 128 pixels")
+        st.markdown("### 🎨 Output")
+        st.write("RGB color image")
+
+st.info(
+    "The model was trained using pet images. Results on portraits, "
+    "landscapes and other image categories are generalization tests; "
+    "their color predictions are not guaranteed to match the original scene."
+)
+
+
+# ==================================================
+# 12. SAMPLE TRANSFORMATION GALLERY
+# ==================================================
+
+st.write("")
+st.divider()
+
+st.markdown('<div id="explore-ai-colorization"></div>', unsafe_allow_html=True)
 st.markdown("## 🖼️ Explore AI Colorization")
 
 st.caption(
@@ -666,15 +760,14 @@ st.caption(
     "These are illustrative categories, not pre-generated "
     "before-and-after model outputs."
 )
-
-
 # ==================================================
-# 12. IMAGE UPLOAD
+# 13. IMAGE UPLOAD
 # ==================================================
 
 st.write("")
 st.divider()
 
+st.markdown('<div id="bring-your-photograph-to-life"></div>', unsafe_allow_html=True)
 st.markdown("## ✨ Bring Your Photograph to Life")
 
 st.write(
@@ -696,8 +789,10 @@ with st.container(border=True):
     st.caption(
         "For best results, upload a clear photograph."
     )
-    # ==================================================
-# 13. PROCESS UPLOADED IMAGE
+
+
+# ==================================================
+# 14. PROCESS UPLOADED IMAGE
 # ==================================================
 
 if uploaded_file is not None:
@@ -743,7 +838,7 @@ if uploaded_file is not None:
 
 
     # ==================================================
-    # 14. GENERATE COLORIZED IMAGE
+    # 15. GENERATE COLORIZED IMAGE
     # ==================================================
 
     if st.button(
@@ -803,7 +898,7 @@ if uploaded_file is not None:
 
 
     # ==================================================
-    # 15. DISPLAY RESULTS
+    # 16. DISPLAY RESULTS
     # ==================================================
 
     if (
@@ -820,7 +915,7 @@ if uploaded_file is not None:
 
 
         # ==============================================
-        # 16. COMPARISON SLIDER
+        # 17. COMPARISON SLIDER
         # ==============================================
 
         st.write("")
@@ -851,7 +946,7 @@ if uploaded_file is not None:
 
 
         # ==============================================
-        # 17. FINAL RESULTS
+        # 18. FINAL RESULTS
         # ==============================================
 
         st.divider()
@@ -880,7 +975,7 @@ if uploaded_file is not None:
 
 
         # ==============================================
-        # 18. DOWNLOADS
+        # 19. DOWNLOADS
         # ==============================================
 
         st.divider()
@@ -908,15 +1003,14 @@ if uploaded_file is not None:
                 mime="image/png",
                 use_container_width=True
             )
-
-
-# ==================================================
-# 19. HOW IT WORKS
+            # ==================================================
+# 20. HOW IT WORKS
 # ==================================================
 
 st.write("")
 st.divider()
 
+st.markdown('<div id="how-colorizeai-works"></div>', unsafe_allow_html=True)
 st.markdown("## How ColorizeAI Works")
 
 st.caption(
@@ -963,12 +1057,13 @@ with f3:
 
 
 # ==================================================
-# 20. TECHNOLOGY
+# 21. TECHNOLOGY
 # ==================================================
 
 st.write("")
 st.divider()
 
+st.markdown('<div id="built-with-ai-technology"></div>', unsafe_allow_html=True)
 st.markdown("## Built With AI Technology")
 
 t1, t2, t3, t4 = st.columns(4)
@@ -992,13 +1087,16 @@ with t4:
     with st.container(border=True):
         st.markdown("### Streamlit")
         st.caption("Web Application")
-        # ==================================================
-# 21. MODEL EVALUATION
+
+
+# ==================================================
+# 22. MODEL EVALUATION
 # ==================================================
 
 st.write("")
 st.divider()
 
+st.markdown('<div id="model-evaluation"></div>', unsafe_allow_html=True)
 st.markdown("## 📊 Model Evaluation")
 
 st.caption(
@@ -1135,7 +1233,7 @@ with st.container(border=True):
 
 
 # ==================================================
-# 22. FOOTER
+# 23. FOOTER
 # ==================================================
 
 st.write("")
