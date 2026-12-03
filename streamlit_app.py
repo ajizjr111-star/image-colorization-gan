@@ -25,11 +25,6 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-
-# ==================================================
-# 2. PROJECT CONFIGURATION
-# ==================================================
-
 REPO_ID = "theajiz/image-colorization-gan"
 MODEL_FILENAME = "colorization_generator.pth"
 
@@ -38,7 +33,7 @@ COLOR_STRENGTH = 0.70
 
 
 # ==================================================
-# 3. CUSTOM CSS
+# 2. CUSTOM CSS
 # ==================================================
 
 st.markdown("""
@@ -137,12 +132,45 @@ div[data-testid="stAlert"] {
     border-radius: 12px;
 }
 
+.gallery-card {
+    background: linear-gradient(145deg, #1c1934, #111426);
+    border: 1px solid #7544c766;
+    border-radius: 18px;
+    padding: 22px;
+    min-height: 170px;
+    transition: 0.25s ease;
+}
+
+.gallery-card:hover {
+    border-color: #a855f7;
+    box-shadow: 0 8px 25px #7c3aed22;
+    transform: translateY(-3px);
+}
+
+.gallery-icon {
+    font-size: 36px;
+    margin-bottom: 12px;
+}
+
+.gallery-title {
+    color: #ffffff;
+    font-family: 'Outfit', sans-serif;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.gallery-description {
+    color: #aaa4c0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
 
 # ==================================================
-# 4. SESSION STATE
+# 3. SESSION STATE
 # ==================================================
 
 if "colorized_result" not in st.session_state:
@@ -156,7 +184,7 @@ if "processed_image_id" not in st.session_state:
 
 
 # ==================================================
-# 5. LOAD TRAINED GAN
+# 4. LOAD TRAINED GAN
 # ==================================================
 
 @st.cache_resource
@@ -191,18 +219,14 @@ def load_generator():
             f"Unexpected keys: {unexpected_keys}"
         )
 
-    generator.load_state_dict(
-        state_dict,
-        strict=True
-    )
-
+    generator.load_state_dict(state_dict, strict=True)
     generator.eval()
 
     return generator, device
 
 
 # ==================================================
-# 6. PNG DOWNLOAD HELPER
+# 5. DOWNLOAD HELPER
 # ==================================================
 
 def png_bytes(array):
@@ -218,14 +242,12 @@ def png_bytes(array):
 
 
 # ==================================================
-# 7. IMAGE COLORIZATION
+# 6. IMAGE COLORIZATION
 # ==================================================
 
 def colorize_image(image, generator, device):
 
-    rgb = np.array(
-        image.convert("RGB")
-    )
+    rgb = np.array(image.convert("RGB"))
 
     lab = cv2.cvtColor(
         rgb,
@@ -241,15 +263,8 @@ def colorize_image(image, generator, device):
         IMAGE_SIZE / original_height
     )
 
-    new_width = max(
-        1,
-        round(original_width * scale)
-    )
-
-    new_height = max(
-        1,
-        round(original_height * scale)
-    )
+    new_width = max(1, round(original_width * scale))
+    new_height = max(1, round(original_height * scale))
 
     resized_L = cv2.resize(
         L,
@@ -311,19 +326,12 @@ def colorize_image(image, generator, device):
         + (1.0 - COLOR_STRENGTH) * original_AB
     )
 
-    blended_AB = np.clip(
-        blended_AB,
-        0,
-        255
-    )
+    blended_AB = np.clip(blended_AB, 0, 255)
 
     output_LAB = np.zeros_like(lab)
 
     output_LAB[:, :, 0] = L
-
-    output_LAB[:, :, 1:3] = (
-        blended_AB.astype(np.uint8)
-    )
+    output_LAB[:, :, 1:3] = blended_AB.astype(np.uint8)
 
     colorized = cv2.cvtColor(
         output_LAB,
@@ -344,17 +352,13 @@ def colorize_image(image, generator, device):
 
 
 # ==================================================
-# 8. PREMIUM COMPARISON VIEWER
+# 7. BEFORE AND AFTER COMPARISON VIEWER
 # ==================================================
 
 def create_comparison_viewer(original, colorized):
 
     original_buffer = io.BytesIO()
-
-    original.save(
-        original_buffer,
-        format="PNG"
-    )
+    original.save(original_buffer, format="PNG")
 
     original_base64 = base64.b64encode(
         original_buffer.getvalue()
@@ -381,9 +385,7 @@ def create_comparison_viewer(original, colorized):
 
     <style>
 
-    * {{
-        box-sizing: border-box;
-    }}
+    * {{ box-sizing: border-box; }}
 
     body {{
         margin: 0;
@@ -426,7 +428,6 @@ def create_comparison_viewer(original, colorized):
         background: white;
         transform: translateX(-50%);
         z-index: 5;
-        box-shadow: 0 0 12px rgba(0,0,0,0.5);
         pointer-events: none;
     }}
 
@@ -445,7 +446,6 @@ def create_comparison_viewer(original, colorized):
         justify-content: center;
         color: white;
         font-size: 21px;
-        font-weight: bold;
         box-shadow: 0 0 22px rgba(168, 85, 247, 0.6);
     }}
 
@@ -459,7 +459,6 @@ def create_comparison_viewer(original, colorized):
         font-weight: 800;
         letter-spacing: 1px;
         color: white;
-        backdrop-filter: blur(8px);
         pointer-events: none;
     }}
 
@@ -484,26 +483,6 @@ def create_comparison_viewer(original, colorized):
         margin: 0;
     }}
 
-    .comparison-container:focus-within {{
-        outline: 2px solid #a855f7;
-        outline-offset: 3px;
-    }}
-
-    @media (max-width: 600px) {{
-
-        .comparison-handle {{
-            width: 42px;
-            height: 42px;
-            font-size: 17px;
-        }}
-
-        .image-label {{
-            font-size: 10px;
-            padding: 7px 10px;
-        }}
-
-    }}
-
     </style>
     </head>
 
@@ -511,43 +490,27 @@ def create_comparison_viewer(original, colorized):
 
     <div class="comparison-container">
 
-        <img
-            src="data:image/png;base64,{original_base64}"
-            alt="Original photograph"
-        >
+        <img src="data:image/png;base64,{original_base64}"
+             alt="Original photograph">
 
-        <img
-            class="after-image"
-            id="afterImage"
-            src="data:image/png;base64,{colorized_base64}"
-            alt="AI colorized photograph"
-        >
+        <img class="after-image" id="afterImage"
+             src="data:image/png;base64,{colorized_base64}"
+             alt="Colorized photograph">
 
-        <div class="image-label before-label">
-            BEFORE
-        </div>
-
-        <div class="image-label after-label">
-            AFTER ✨
-        </div>
+        <div class="image-label before-label">BEFORE</div>
+        <div class="image-label after-label">AFTER ✨</div>
 
         <div class="comparison-line" id="divider">
-
-            <div class="comparison-handle">
-                ↔
-            </div>
-
+            <div class="comparison-handle">↔</div>
         </div>
 
-        <input
-            class="comparison-input"
-            id="slider"
-            type="range"
-            min="0"
-            max="100"
-            value="50"
-            aria-label="Compare original and colorized photograph"
-        >
+        <input class="comparison-input"
+               id="slider"
+               type="range"
+               min="0"
+               max="100"
+               value="50"
+               aria-label="Compare photographs">
 
     </div>
 
@@ -569,7 +532,6 @@ def create_comparison_viewer(original, colorized):
     }}
 
     slider.addEventListener("input", updateComparison);
-
     updateComparison();
 
     </script>
@@ -580,7 +542,7 @@ def create_comparison_viewer(original, colorized):
 
 
 # ==================================================
-# 9. NAVIGATION BAR
+# 8. NAVIGATION
 # ==================================================
 
 nav1, nav2 = st.columns([3, 1])
@@ -595,34 +557,36 @@ st.divider()
 
 
 # ==================================================
-# 10. HERO SECTION
+# 9. HERO
 # ==================================================
 
 with st.container(border=True):
 
-    st.write("")
-
     st.markdown("✦ POWERED BY GENERATIVE AI")
 
     st.markdown(
-        "<h1 style='text-align:center;font-size:clamp(38px,6vw,68px);'>Bring Memories<br>Back to Life.</h1>",
+        "<h1 style='text-align:center;font-size:clamp(38px,6vw,68px);'>"
+        "Bring Memories<br>Back to Life.</h1>",
         unsafe_allow_html=True
     )
 
     st.markdown(
-        "### Restore the colors. Relive the moments."
+        "<p style='text-align:center;color:#c4b5fd;font-size:20px;'>"
+        "Restore the colors. Relive the moments.</p>",
+        unsafe_allow_html=True
     )
 
-    st.write(
+    st.markdown(
+        "<p style='text-align:center;'>"
         "Transform black-and-white photographs into vibrant, "
         "colorful memories using deep learning and GAN technology."
+        "</p>",
+        unsafe_allow_html=True
     )
-
-    st.write("")
 
 
 # ==================================================
-# 11. PROJECT METRICS
+# 10. PROJECT METRICS
 # ==================================================
 
 st.write("")
@@ -646,7 +610,69 @@ with m3:
 
 
 # ==================================================
-# 12. IMAGE UPLOAD WORKSPACE
+# 11. SAMPLE TRANSFORMATION GALLERY
+# ==================================================
+
+st.write("")
+st.divider()
+
+st.markdown("## 🖼️ Explore AI Colorization")
+
+st.caption(
+    "Discover the types of photographs our colorization model "
+    "is designed to transform."
+)
+
+gallery_items = [
+    (
+        "👤",
+        "Portraits",
+        "Restore natural-looking skin tones and bring old "
+        "portrait photographs back to life."
+    ),
+    (
+        "🐈",
+        "Pets & Animals",
+        "Add predicted colors to animal photographs while "
+        "preserving important image details."
+    ),
+    (
+        "🌄",
+        "Nature & Landscapes",
+        "Explore AI-generated colors for scenery, outdoor "
+        "photographs and natural environments."
+    )
+]
+
+g1, g2, g3 = st.columns(3)
+
+for column, item in zip([g1, g2, g3], gallery_items):
+
+    icon, title, description = item
+
+    with column:
+
+        st.markdown(
+            f"""
+            <div class="gallery-card">
+                <div class="gallery-icon">{icon}</div>
+                <div class="gallery-title">{title}</div>
+                <div class="gallery-description">
+                    {description}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+st.caption(
+    "These are illustrative categories, not pre-generated "
+    "before-and-after model outputs."
+)
+
+
+# ==================================================
+# 12. IMAGE UPLOAD
 # ==================================================
 
 st.write("")
@@ -654,7 +680,7 @@ st.divider()
 
 st.markdown("## ✨ Bring Your Photograph to Life")
 
-st.markdown(
+st.write(
     "Upload your black-and-white photograph and let our AI "
     "restore its colors."
 )
@@ -663,10 +689,6 @@ with st.container(border=True):
 
     st.markdown("### 📸 Choose Your Photograph")
 
-    st.caption(
-        "Drag and drop your image below or browse your device."
-    )
-
     uploaded_file = st.file_uploader(
         "Drop your photograph here",
         type=["jpg", "jpeg", "png", "webp"],
@@ -674,26 +696,13 @@ with st.container(border=True):
         key="photo_uploader"
     )
 
-    st.divider()
-
-    info1, info2, info3 = st.columns(3)
-
-    with info1:
-        st.caption("🖼️ JPG / JPEG")
-
-    with info2:
-        st.caption("🌄 PNG")
-
-    with info3:
-        st.caption("✨ WEBP")
-
     st.caption(
-        "For best results, upload a clear black-and-white photograph."
+        "For best results, upload a clear photograph."
     )
 
 
 # ==================================================
-# 13. IMAGE PREVIEW AND COLORIZATION
+# 13. PROCESS UPLOADED IMAGE
 # ==================================================
 
 if uploaded_file is not None:
@@ -714,9 +723,7 @@ if uploaded_file is not None:
         st.session_state.sharpened_result = None
         st.session_state.processed_image_id = None
 
-    st.success(
-        "Your photograph is ready for colorization!"
-    )
+    st.success("Your photograph is ready for colorization!")
 
     st.markdown("### Your Uploaded Photograph")
 
@@ -733,18 +740,16 @@ if uploaded_file is not None:
     with preview_col2:
 
         st.markdown("#### Image Details")
-
         st.write(f"Width: {original.width} px")
         st.write(f"Height: {original.height} px")
         st.write(f"Format: {uploaded_file.type or 'Image'}")
 
-        st.info(
-            "Your image is ready for AI processing."
-        )
+        st.info("Your image is ready for AI processing.")
 
-    # ==============================================
+
+    # ==================================================
     # 14. GENERATE COLORIZED IMAGE
-    # ==============================================
+    # ==================================================
 
     if st.button(
         "✨ Generate Colorized Image",
@@ -760,9 +765,7 @@ if uploaded_file is not None:
 
         try:
 
-            status.write(
-                "🔄 Loading the trained GAN model..."
-            )
+            status.write("🔄 Loading the trained GAN model...")
 
             generator, device = load_generator()
 
@@ -771,13 +774,9 @@ if uploaded_file is not None:
                 state="running"
             )
 
-            status.write(
-                "🔍 Analyzing your photograph..."
-            )
+            status.write("🔍 Analyzing your photograph...")
 
-            status.write(
-                "🎨 Generating predicted color channels..."
-            )
+            status.write("🎨 Generating predicted color channels...")
 
             colorized, sharpened = colorize_image(
                 original,
@@ -785,9 +784,7 @@ if uploaded_file is not None:
                 device
             )
 
-            status.write(
-                "✨ Completing image restoration..."
-            )
+            status.write("✨ Completing image restoration...")
 
             st.session_state.colorized_result = colorized
             st.session_state.sharpened_result = sharpened
@@ -806,15 +803,13 @@ if uploaded_file is not None:
                 state="error"
             )
 
-            st.error(
-                f"Colorization failed: {error}"
-            )
-
+            st.error(f"Colorization failed: {error}")
             st.exception(error)
 
-    # ==============================================
-    # 15. DISPLAY PERSISTENT RESULTS
-    # ==============================================
+
+    # ==================================================
+    # 15. DISPLAY RESULTS
+    # ==================================================
 
     if (
         st.session_state.colorized_result is not None
@@ -828,9 +823,10 @@ if uploaded_file is not None:
             "Your photograph has been colorized successfully!"
         )
 
-        # ==========================================
-        # 16. PREMIUM BEFORE & AFTER COMPARISON
-        # ==========================================
+
+        # ==============================================
+        # 16. COMPARISON SLIDER
+        # ==============================================
 
         st.write("")
         st.divider()
@@ -849,10 +845,7 @@ if uploaded_file is not None:
 
         comparison_height = min(
             750,
-            max(
-                300,
-                int(700 * original.height / original.width)
-            )
+            max(300, int(700 * original.height / original.width))
         )
 
         components.html(
@@ -861,13 +854,10 @@ if uploaded_file is not None:
             scrolling=False
         )
 
-        st.caption(
-            "← Original photograph                         AI colorized result →"
-        )
 
-        # ==========================================
+        # ==============================================
         # 17. FINAL RESULTS
-        # ==========================================
+        # ==============================================
 
         st.divider()
 
@@ -893,17 +883,14 @@ if uploaded_file is not None:
                 use_container_width=True
             )
 
-        # ==========================================
-        # 18. DOWNLOAD SECTION
-        # ==========================================
+
+        # ==============================================
+        # 18. DOWNLOADS
+        # ==============================================
 
         st.divider()
 
         st.markdown("## Download Your Results")
-
-        st.caption(
-            "Save your restored photographs in PNG format."
-        )
 
         download1, download2 = st.columns(2)
 
@@ -952,7 +939,7 @@ with f1:
 
         st.write(
             "Upload a black-and-white photograph. "
-            "The image is converted into LAB color space for processing."
+            "The image is converted into LAB color space."
         )
 
 with f2:
@@ -963,7 +950,7 @@ with f2:
         st.markdown("### 02. AI Processing")
 
         st.write(
-            "An Improved U-Net Generator predicts the missing "
+            "The Improved U-Net Generator predicts missing "
             "color information using trained neural network weights."
         )
 
@@ -975,23 +962,19 @@ with f3:
         st.markdown("### 03. Colorize")
 
         st.write(
-            "Predicted color channels are combined with image "
-            "brightness to reconstruct the final RGB photograph."
+            "Predicted color channels are combined with "
+            "brightness information to reconstruct an RGB image."
         )
 
 
 # ==================================================
-# 20. TECHNOLOGY SECTION
+# 20. TECHNOLOGY
 # ==================================================
 
 st.write("")
 st.divider()
 
 st.markdown("## Built With AI Technology")
-
-st.caption(
-    "The technologies behind this image colorization project."
-)
 
 t1, t2, t3, t4 = st.columns(4)
 
@@ -1026,12 +1009,16 @@ st.divider()
 with st.container(border=True):
 
     st.markdown(
-        "<h2 style='text-align:center;color:#c4b5fd;'>🎨 ColorizeAI</h2>",
+        "<h2 style='text-align:center;color:#c4b5fd;'>"
+        "🎨 ColorizeAI</h2>",
         unsafe_allow_html=True
     )
 
-    st.caption(
+    st.markdown(
+        "<p style='text-align:center;'>"
         "Bringing memories back to life with Artificial Intelligence."
+        "</p>",
+        unsafe_allow_html=True
     )
 
     st.caption(
