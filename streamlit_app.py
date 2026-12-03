@@ -397,12 +397,14 @@ def colorize_image(image, generator, device):
         cv2.COLOR_LAB2RGB
     )
 
+    # Updated sharpening settings
+
     sharpened = Image.fromarray(
         colorized
     ).filter(
         ImageFilter.UnsharpMask(
-            radius=1.2,
-            percent=120,
+            radius=1.5,
+            percent=150,
             threshold=3
         )
     )
@@ -1146,9 +1148,7 @@ with st.container(border=True):
     st.caption(
         "For best results, upload a clear photograph."
     )
-
-
-# ==================================================
+    # ==================================================
 # 15. PROCESS UPLOADED IMAGE
 # ==================================================
 
@@ -1348,7 +1348,9 @@ if uploaded_file is not None:
                 mime="image/png",
                 use_container_width=True
             )
-            # ==================================================
+
+
+# ==================================================
 # 18. HOW IT WORKS
 # ==================================================
 
