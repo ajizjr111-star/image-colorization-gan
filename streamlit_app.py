@@ -238,6 +238,9 @@ if "sharpened_result" not in st.session_state:
 if "processed_image_id" not in st.session_state:
     st.session_state.processed_image_id = None
 
+if "go_to_upload" not in st.session_state:
+    st.session_state.go_to_upload = False
+
 
 # ==================================================
 # 4. LOAD TRAINED GAN
@@ -694,7 +697,7 @@ with hero_left:
 
 
 # ==================================================
-# 10. HERO VISUAL — HTML COMPONENT
+# 10. ANIMATED HERO VISUAL
 # ==================================================
 
 with hero_right:
@@ -721,7 +724,7 @@ with hero_right:
 
     .hero-card {
         padding: 24px;
-        min-height: 360px;
+        min-height: 390px;
         border-radius: 24px;
         border: 1px solid rgba(167,139,250,.4);
 
@@ -733,8 +736,19 @@ with hero_right:
             ),
             linear-gradient(145deg,#21183e,#111426);
 
-        box-shadow: 0 15px 45px rgba(124,58,237,.2);
         color: white;
+
+        animation: cardGlow 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes cardGlow {
+        from {
+            box-shadow: 0 15px 35px rgba(124,58,237,.15);
+        }
+
+        to {
+            box-shadow: 0 15px 50px rgba(168,85,247,.38);
+        }
     }
 
     .visual-title {
@@ -829,10 +843,39 @@ with hero_right:
     }
 
     .divider {
+        position: relative;
         width: 3px;
         background: white;
         box-shadow: 0 0 12px white;
         z-index: 2;
+        overflow: hidden;
+    }
+
+    .divider::after {
+        content: "";
+        position: absolute;
+        top: -70%;
+        left: 0;
+        width: 100%;
+        height: 60%;
+
+        background: linear-gradient(
+            transparent,
+            #ffffff,
+            transparent
+        );
+
+        animation: dividerGlow 2.5s ease-in-out infinite;
+    }
+
+    @keyframes dividerGlow {
+        from {
+            top: -70%;
+        }
+
+        to {
+            top: 120%;
+        }
     }
 
     .labels {
@@ -852,6 +895,57 @@ with hero_right:
         line-height: 1.7;
     }
 
+    .ai-badge {
+        display: inline-block;
+        margin-top: 17px;
+        padding: 9px 14px;
+        border-radius: 30px;
+
+        background: rgba(168,85,247,.16);
+        border: 1px solid rgba(192,132,252,.4);
+
+        color: #e9ddff;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+
+        animation: floatBadge 3s ease-in-out infinite;
+    }
+
+    @keyframes floatBadge {
+        0%, 100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-5px);
+        }
+    }
+
+    @media(max-width:600px) {
+
+        .hero-card {
+            padding: 16px;
+        }
+
+        .landscape {
+            height: 190px;
+        }
+
+        .visual-title {
+            font-size: 12px;
+        }
+
+    }
+
+    @media(prefers-reduced-motion: reduce) {
+        .hero-card,
+        .divider::after,
+        .ai-badge {
+            animation: none;
+        }
+    }
+
     </style>
     </head>
 
@@ -868,9 +962,7 @@ with hero_right:
             <div class="half before">
 
                 <div class="sun"></div>
-
                 <div class="mountain"></div>
-
                 <div class="mountain second"></div>
 
             </div>
@@ -880,9 +972,7 @@ with hero_right:
             <div class="half after">
 
                 <div class="sun"></div>
-
                 <div class="mountain"></div>
-
                 <div class="mountain second"></div>
 
             </div>
@@ -901,6 +991,10 @@ with hero_right:
             Powered by the Improved U-Net GAN.
         </div>
 
+        <div class="ai-badge">
+            ✨ AI COLORIZATION TECHNOLOGY
+        </div>
+
     </div>
 
     </body>
@@ -909,7 +1003,7 @@ with hero_right:
 
     components.html(
         hero_visual_html,
-        height=410,
+        height=440,
         scrolling=False
     )
 
@@ -1100,9 +1194,9 @@ if uploaded_file is not None:
         st.info("Your image is ready for AI processing.")
 
 
-    # ==================================================
-    # 16. GENERATE COLORIZED IMAGE
-    # ==================================================
+# ==================================================
+# 16. GENERATE COLORIZED IMAGE
+# ==================================================
 
     if st.button(
         "✨ Generate Colorized Image",
@@ -1160,9 +1254,9 @@ if uploaded_file is not None:
             st.exception(error)
 
 
-    # ==================================================
-    # 17. DISPLAY RESULTS
-    # ==================================================
+# ==================================================
+# 17. DISPLAY RESULTS
+# ==================================================
 
     if (
         st.session_state.colorized_result is not None
