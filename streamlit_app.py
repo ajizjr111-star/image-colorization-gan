@@ -999,8 +999,182 @@ with t4:
         st.caption("Web Application")
 
 
+
 # ==================================================
-# 21. FOOTER
+# 21. PROJECT INFORMATION
+# ==================================================
+
+st.write("")
+st.divider()
+
+st.markdown("## 📘 Project Information")
+st.caption(
+    "Learn about the problem, dataset, GAN architecture, training process "
+    "and current scope of ColorizeAI."
+)
+
+with st.container(border=True):
+    st.markdown("### 🎯 About the Project")
+    st.write(
+        "ColorizeAI is an AI-based image colorization application that predicts "
+        "plausible color information for grayscale photographs. It uses a "
+        "Generative Adversarial Network (GAN) with an Improved U-Net Generator "
+        "to estimate the two chrominance channels of an image."
+    )
+    st.markdown("**Problem statement**")
+    st.write(
+        "Black-and-white photographs contain brightness and structural "
+        "information but do not contain their original color channels. "
+        "Manually colorizing them can be time-consuming. This project explores "
+        "deep learning as an approach for automatically predicting color."
+    )
+    st.markdown("**Project objectives**")
+    st.markdown("""
+    - Build a model that predicts color channels from grayscale input.
+    - Use a GAN framework to train a generator and discriminator.
+    - Process images in LAB color space.
+    - Provide a web interface to upload, preview, colorize and download images.
+    """)
+
+with st.container(border=True):
+    st.markdown("### 🧠 GAN Architecture")
+    arch1, arch2 = st.columns(2)
+    with arch1:
+        st.markdown("#### Improved U-Net Generator")
+        st.write(
+            "The generator receives the L (lightness) channel and predicts "
+            "the two AB (chrominance) channels. Its encoder extracts image "
+            "features, while its decoder reconstructs color information. "
+            "Skip connections pass spatial details from encoder layers to "
+            "corresponding decoder layers."
+        )
+    with arch2:
+        st.markdown("#### PatchGAN Discriminator")
+        st.write(
+            "The discriminator evaluates local image patches to distinguish "
+            "real LAB color information from generated color information. "
+            "Its adversarial feedback helps train the generator to produce "
+            "more realistic-looking color predictions."
+        )
+    st.info(
+        "The deployed application loads the trained Improved U-Net Generator. "
+        "The discriminator was used during training and is not needed for "
+        "the application's image-generation step."
+    )
+
+with st.container(border=True):
+    st.markdown("### 🗂️ Dataset & Preprocessing")
+    d1, d2, d3 = st.columns(3)
+    with d1:
+        st.metric("Dataset", "Oxford-IIIT Pet")
+    with d2:
+        st.metric("Training images", "3,680")
+    with d3:
+        st.metric("Model input", "128 × 128")
+    st.write(
+        "The project used the Oxford-IIIT Pet dataset with the trainval split. "
+        "Images were converted from RGB to LAB color space for model training."
+    )
+    st.markdown("""
+    **Preprocessing workflow**
+    1. Convert the RGB image to LAB color space.
+    2. Use the L channel as the grayscale model input.
+    3. Normalize L using `(L / 127.5) - 1`.
+    4. Normalize AB using `(AB - 128) / 128` during training.
+    5. Train the generator to predict AB from L.
+    """)
+    st.caption(
+        "At inference time, the uploaded image is resized proportionally to fit "
+        "the 128 × 128 input canvas, with neutral padding where required."
+    )
+
+with st.container(border=True):
+    st.markdown("### ⚙️ Training Methodology")
+    st.write(
+        "Training was carried out in two stages: initial U-Net GAN training, "
+        "followed by fine-tuning with the Improved U-Net Generator."
+    )
+    train1, train2 = st.columns(2)
+    with train1:
+        st.markdown("#### Stage 1 — Original GAN")
+        st.markdown("""
+        - 10 training epochs
+        - U-Net Generator and PatchGAN Discriminator
+        - Adam learning rate: 0.0002
+        - BCEWithLogits adversarial loss and L1 loss
+        """)
+    with train2:
+        st.markdown("#### Stage 2 — Improved GAN")
+        st.markdown("""
+        - 10 fine-tuning epochs
+        - Improved U-Net Generator
+        - Fresh PatchGAN Discriminator
+        - Adam learning rate: 0.0001
+        - Dropout in selected decoder blocks
+        """)
+    st.caption(
+        "The training configuration used Adam betas of (0.5, 0.999). "
+        "The original GAN used an L1 loss weight of 100."
+    )
+
+with st.container(border=True):
+    st.markdown("### 📊 Training Snapshot")
+    st.write(
+        "These are the recorded losses from epoch 10 of the improved training "
+        "stage. They are training losses, not test accuracy or a universal "
+        "image-quality score."
+    )
+    loss1, loss2, loss3, loss4 = st.columns(4)
+    with loss1:
+        st.metric("Generator loss", "9.6097")
+    with loss2:
+        st.metric("Discriminator loss", "0.5354")
+    with loss3:
+        st.metric("Adversarial loss", "1.2514")
+    with loss4:
+        st.metric("L1 loss", "0.0836")
+
+with st.container(border=True):
+    st.markdown("### 🛠️ Technologies Used")
+    tech1, tech2, tech3, tech4 = st.columns(4)
+    with tech1:
+        st.markdown("**Python**")
+        st.caption("Programming")
+    with tech2:
+        st.markdown("**PyTorch**")
+        st.caption("GAN training and inference")
+    with tech3:
+        st.markdown("**OpenCV**")
+        st.caption("Image and LAB processing")
+    with tech4:
+        st.markdown("**Streamlit**")
+        st.caption("Web application")
+    st.write(
+        "The trained generator weights are hosted on Hugging Face and are "
+        "downloaded by the application when the model is first loaded."
+    )
+
+with st.container(border=True):
+    st.markdown("### ⚠️ Scope & Limitations")
+    st.markdown("""
+    - The model was trained using the Oxford-IIIT Pet trainval dataset, so
+      performance on unrelated image categories may vary.
+    - Colorization is a prediction. The model cannot know the exact original
+      colors of a historical photograph from grayscale pixels alone.
+    - The network processes a 128 × 128 input, which can limit fine-detail
+      recovery in large photographs.
+    - Results depend on image quality, subject matter, lighting and patterns
+      learned during training.
+    """)
+    st.caption(
+        "ColorizeAI generates plausible colorized results; it does not guarantee "
+        "historically accurate colors or restore missing photographic detail."
+    )
+
+
+
+# ==================================================
+# 22. FOOTER
 # ==================================================
 
 st.write("")
