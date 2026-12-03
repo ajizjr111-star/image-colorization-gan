@@ -164,6 +164,42 @@ div[data-testid="stAlert"] {
     line-height: 1.6;
 }
 
+/* TOP NAVIGATION */
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 4px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.nav-brand {
+    font-size: 25px;
+    font-weight: 800;
+    color: #c4b5fd;
+    font-family: 'Outfit', sans-serif;
+}
+
+.nav-links {
+    display: flex;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.nav-links a {
+    color: #ddd6fe;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.nav-links a:hover {
+    color: #c084fc;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -541,16 +577,25 @@ def create_comparison_viewer(original, colorized):
 
 
 # ==================================================
-# 8. NAVIGATION
+# 8. TOP NAVIGATION
 # ==================================================
 
-nav1, nav2 = st.columns([3, 1])
+st.markdown("""
+<div class="navbar">
 
-with nav1:
-    st.markdown("## 🎨 ColorizeAI")
+    <div class="nav-brand">
+        🎨 ColorizeAI
+    </div>
 
-with nav2:
-    st.markdown("AI IMAGE RESTORATION")
+    <div class="nav-links">
+        <a href="#home">Home</a>
+        <a href="#colorize">Colorize</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#project-information">About</a>
+    </div>
+
+</div>
+""", unsafe_allow_html=True)
 
 st.divider()
 
@@ -558,6 +603,11 @@ st.divider()
 # ==================================================
 # 9. HERO
 # ==================================================
+
+st.markdown(
+    '<div id="home"></div>',
+    unsafe_allow_html=True
+)
 
 with st.container(border=True):
 
@@ -673,6 +723,11 @@ st.caption(
 # ==================================================
 # 12. IMAGE UPLOAD
 # ==================================================
+
+st.markdown(
+    '<div id="colorize"></div>',
+    unsafe_allow_html=True
+)
 
 st.write("")
 st.divider()
@@ -842,8 +897,6 @@ if uploaded_file is not None:
             colorized
         )
 
-        # Give the embedded comparison viewer enough vertical space
-        # for the full image at the app's wide content width.
         comparison_height = min(
             1600,
             max(350, int(1500 * original.height / original.width) + 40)
@@ -919,6 +972,11 @@ if uploaded_file is not None:
 # ==================================================
 # 19. HOW IT WORKS
 # ==================================================
+
+st.markdown(
+    '<div id="how-it-works"></div>',
+    unsafe_allow_html=True
+)
 
 st.write("")
 st.divider()
@@ -1004,17 +1062,25 @@ with t4:
 # 21. PROJECT INFORMATION
 # ==================================================
 
+st.markdown(
+    '<div id="project-information"></div>',
+    unsafe_allow_html=True
+)
+
 st.write("")
 st.divider()
 
 st.markdown("## 📘 Project Information")
+
 st.caption(
     "Learn about the problem, dataset, GAN architecture, training process "
     "and current scope of ColorizeAI."
 )
 
 with st.container(border=True):
+
     st.markdown("### 🎯 About the Project")
+
     st.write(
         "ColorizeAI is an AI-based image colorization application that predicts "
         "plausible color information for grayscale photographs. It uses a "
@@ -1023,6 +1089,7 @@ with st.container(border=True):
     )
 
     st.markdown("**Problem statement**")
+
     st.write(
         "Black-and-white photographs contain brightness and structural "
         "information but do not contain their original color channels. "
@@ -1031,6 +1098,7 @@ with st.container(border=True):
     )
 
     st.markdown("**Project objectives**")
+
     st.markdown("""
     - Build a model that predicts color channels from grayscale input.
     - Use a GAN framework to train a generator and discriminator.
@@ -1038,13 +1106,17 @@ with st.container(border=True):
     - Provide a web interface to upload, preview, colorize and download images.
     """)
 
+
 with st.container(border=True):
+
     st.markdown("### 🧠 GAN Architecture")
 
     arch1, arch2 = st.columns(2)
 
     with arch1:
+
         st.markdown("#### Improved U-Net Generator")
+
         st.write(
             "The generator receives the L (lightness) channel and predicts "
             "the two AB (chrominance) channels. Its encoder extracts image "
@@ -1054,7 +1126,9 @@ with st.container(border=True):
         )
 
     with arch2:
+
         st.markdown("#### PatchGAN Discriminator")
+
         st.write(
             "The discriminator evaluates local image patches to distinguish "
             "real LAB color information from generated color information. "
@@ -1068,7 +1142,9 @@ with st.container(border=True):
         "the application's image-generation step."
     )
 
+
 with st.container(border=True):
+
     st.markdown("### 🗂️ Dataset & Preprocessing")
 
     d1, d2, d3 = st.columns(3)
@@ -1102,7 +1178,9 @@ with st.container(border=True):
         "the 128 × 128 input canvas, with neutral padding where required."
     )
 
+
 with st.container(border=True):
+
     st.markdown("### ⚙️ Training Methodology")
 
     st.write(
@@ -1113,7 +1191,9 @@ with st.container(border=True):
     train1, train2 = st.columns(2)
 
     with train1:
+
         st.markdown("#### Stage 1 — Original GAN")
+
         st.markdown("""
         - 10 training epochs
         - U-Net Generator and PatchGAN Discriminator
@@ -1122,7 +1202,9 @@ with st.container(border=True):
         """)
 
     with train2:
+
         st.markdown("#### Stage 2 — Improved GAN")
+
         st.markdown("""
         - 10 fine-tuning epochs
         - Improved U-Net Generator
@@ -1136,7 +1218,9 @@ with st.container(border=True):
         "The original GAN used an L1 loss weight of 100."
     )
 
+
 with st.container(border=True):
+
     st.markdown("### 📊 Training Snapshot")
 
     st.write(
@@ -1159,7 +1243,9 @@ with st.container(border=True):
     with loss4:
         st.metric("L1 loss", "0.0836")
 
+
 with st.container(border=True):
+
     st.markdown("### 🛠️ Technologies Used")
 
     tech1, tech2, tech3, tech4 = st.columns(4)
@@ -1185,7 +1271,9 @@ with st.container(border=True):
         "downloaded by the application when the model is first loaded."
     )
 
+
 with st.container(border=True):
+
     st.markdown("### ⚠️ Scope & Limitations")
 
     st.markdown("""
