@@ -1,9 +1,11 @@
 
 import streamlit as st
+import streamlit.components.v1 as components
 import torch
 import cv2
 import numpy as np
 import io
+import base64
 import hashlib
 
 import model as model_module
@@ -140,7 +142,7 @@ div[data-testid="stAlert"] {
 
 
 # ==================================================
-# 4. SESSION STATE INITIALIZATION
+# 4. SESSION STATE
 # ==================================================
 
 if "colorized_result" not in st.session_state:
@@ -152,12 +154,9 @@ if "sharpened_result" not in st.session_state:
 if "processed_image_id" not in st.session_state:
     st.session_state.processed_image_id = None
 
-if "comparison_slider" not in st.session_state:
-    st.session_state.comparison_slider = 50
-
 
 # ==================================================
-# 5. LOAD TRAINED GAN GENERATOR
+# 5. LOAD TRAINED GAN
 # ==================================================
 
 @st.cache_resource
@@ -187,7 +186,6 @@ def load_generator():
     unexpected_keys = sorted(checkpoint_keys - model_keys)
 
     if missing_keys or unexpected_keys:
-
         raise RuntimeError(
             f"Missing keys: {missing_keys}\n"
             f"Unexpected keys: {unexpected_keys}"
@@ -204,7 +202,7 @@ def load_generator():
 
 
 # ==================================================
-# 6. IMAGE DOWNLOAD HELPER
+# 6. PNG DOWNLOAD HELPER
 # ==================================================
 
 def png_bytes(array):
@@ -220,7 +218,7 @@ def png_bytes(array):
 
 
 # ==================================================
-# 7. IMAGE COLORIZATION FUNCTION
+# 7. IMAGE COLORIZATION
 # ==================================================
 
 def colorize_image(image, generator, device):
@@ -238,7 +236,7 @@ def colorize_image(image, generator, device):
 
     original_height, original_width = L.shape
 
-    # Preserve aspect ratio
+    # Preserve original aspect ratio
 
     scale = min(
         IMAGE_SIZE / original_width,
@@ -287,7 +285,6 @@ def colorize_image(image, generator, device):
     # Predict AB channels
 
     with torch.no_grad():
-
         predicted_AB = generator(input_tensor)
 
     predicted_AB = (
@@ -336,7 +333,7 @@ def colorize_image(image, generator, device):
         255
     )
 
-    # Reconstruct LAB
+    # Reconstruct LAB image
 
     output_LAB = np.zeros_like(lab)
 
@@ -369,7 +366,245 @@ def colorize_image(image, generator, device):
 
 
 # ==================================================
-# 8. NAVIGATION BAR
+# 8. PREMIUM COMPARISON VIEWER
+# ==================================================
+
+def create_comparison_viewer(original, colorized):
+
+    original_buffer = io.BytesIO()
+
+    original.save(
+        original_buffer,
+        format="PNG"
+    )
+
+    original_base64 = base64.b64encode(
+        original_buffer.getvalue()
+    ).decode("utf-8")
+
+    colorized_buffer = io.BytesIO()
+
+    Image.fromarray(colorized).save(
+        colorized_buffer,
+        format="PNG"
+    )
+
+    colorized_base64 = base64.b64encode(
+        colorized_buffer.getvalue()
+    ).decode("utf-8")
+
+    width, height = original.size
+
+    comparison_html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+
+    * {{
+        box-sizing: border-box;
+    }}
+
+    body {{
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        font-family: Arial, sans-serif;
+    }}
+
+    .comparison-container {{
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 18px;
+        aspect-ratio: {width} / {height};
+        background: #151329;
+        box-shadow: 0 10px 35px rgba(124, 58, 237, 0.18);
+        user-select: none;
+    }}
+
+    .comparison-container img {{
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+        display: block;
+        pointer-events: none;
+    }}
+
+    .after-image {{
+        clip-path: inset(0 50% 0 0);
+    }}
+
+    .comparison-line {{
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 3px;
+        background: white;
+        transform: translateX(-50%);
+        z-index: 5;
+        box-shadow: 0 0 12px rgba(0,0,0,0.5);
+        pointer-events: none;
+    }}
+
+    .comparison-handle {{
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #9333ea, #c084fc);
+        border: 3px solid white;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 21px;
+        font-weight: bold;
+        box-shadow: 0 0 22px rgba(168, 85, 247, 0.6);
+    }}
+
+    .image-label {{
+        position: absolute;
+        top: 18px;
+        z-index: 6;
+        padding: 9px 15px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        color: white;
+        backdrop-filter: blur(8px);
+        pointer-events: none;
+    }}
+
+    .before-label {{
+        left: 18px;
+        background: rgba(15, 15, 25, 0.75);
+    }}
+
+    .after-label {{
+        right: 18px;
+        background: rgba(124, 58, 237, 0.85);
+    }}
+
+    .comparison-input {{
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: ew-resize;
+        z-index: 10;
+        margin: 0;
+    }}
+
+    .comparison-container:focus-within {{
+        outline: 2px solid #a855f7;
+        outline-offset: 3px;
+    }}
+
+    @media (max-width: 600px) {{
+
+        .comparison-handle {{
+            width: 42px;
+            height: 42px;
+            font-size: 17px;
+        }}
+
+        .image-label {{
+            font-size: 10px;
+            padding: 7px 10px;
+        }}
+
+    }}
+
+    </style>
+    </head>
+
+    <body>
+
+    <div class="comparison-container" id="comparison">
+
+        <img
+            src="data:image/png;base64,{original_base64}"
+            alt="Original photograph"
+        >
+
+        <img
+            class="after-image"
+            id="afterImage"
+            src="data:image/png;base64,{colorized_base64}"
+            alt="AI colorized photograph"
+        >
+
+        <div class="image-label before-label">
+            BEFORE
+        </div>
+
+        <div class="image-label after-label">
+            AFTER ✨
+        </div>
+
+        <div class="comparison-line" id="divider">
+
+            <div class="comparison-handle">
+                ↔
+            </div>
+
+        </div>
+
+        <input
+            class="comparison-input"
+            id="slider"
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            aria-label="Compare original and colorized photograph"
+        >
+
+    </div>
+
+    <script>
+
+    const slider = document.getElementById("slider");
+    const afterImage = document.getElementById("afterImage");
+    const divider = document.getElementById("divider");
+
+    function updateComparison() {{
+
+        const value = slider.value;
+
+        afterImage.style.clipPath =
+            `inset(0 ${{100 - value}}% 0 0)`;
+
+        divider.style.left = value + "%";
+
+    }}
+
+    slider.addEventListener("input", updateComparison);
+
+    updateComparison();
+
+    </script>
+
+    </body>
+    </html>
+    """
+
+    return comparison_html
+
+
+# ==================================================
+# 9. NAVIGATION BAR
 # ==================================================
 
 nav1, nav2 = st.columns([3, 1])
@@ -384,7 +619,7 @@ st.divider()
 
 
 # ==================================================
-# 9. HERO SECTION
+# 10. HERO SECTION
 # ==================================================
 
 with st.container(border=True):
@@ -413,7 +648,7 @@ with st.container(border=True):
 
 
 # ==================================================
-# 10. PROJECT METRICS
+# 11. PROJECT METRICS
 # ==================================================
 
 st.write("")
@@ -437,7 +672,7 @@ with m3:
 
 
 # ==================================================
-# 11. PREMIUM IMAGE UPLOAD WORKSPACE
+# 12. IMAGE UPLOAD WORKSPACE
 # ==================================================
 
 st.write("")
@@ -484,14 +719,12 @@ with st.container(border=True):
 
 
 # ==================================================
-# 12. IMAGE PREVIEW AND PERSISTENT COLORIZATION
+# 13. IMAGE PREVIEW AND COLORIZATION
 # ==================================================
 
 if uploaded_file is not None:
 
     image_bytes = uploaded_file.getvalue()
-
-    # Unique ID for uploaded image
 
     image_id = hashlib.sha256(
         image_bytes
@@ -501,13 +734,12 @@ if uploaded_file is not None:
         io.BytesIO(image_bytes)
     ).convert("RGB")
 
-    # Clear previous result only when a new image is uploaded
+    # Clear previous results for a new image
 
     if st.session_state.processed_image_id != image_id:
 
         st.session_state.colorized_result = None
         st.session_state.sharpened_result = None
-
         st.session_state.processed_image_id = None
 
     st.success(
@@ -532,15 +764,13 @@ if uploaded_file is not None:
 
         st.write(f"Width: {original.width} px")
         st.write(f"Height: {original.height} px")
-        st.write(
-            f"Format: {uploaded_file.type or 'Image'}"
-        )
+        st.write(f"Format: {uploaded_file.type or 'Image'}")
 
         st.info(
             "Your image is ready for AI processing."
         )
 
-    # Colorization button
+    # Generate button
 
     if st.button(
         "✨ Generate Colorized Image",
@@ -563,15 +793,11 @@ if uploaded_file is not None:
                     device
                 )
 
-                # Persist generated results
+                # Save generated images
 
                 st.session_state.colorized_result = colorized
                 st.session_state.sharpened_result = sharpened
                 st.session_state.processed_image_id = image_id
-
-                # Reset slider after generating a new image
-
-                st.session_state.comparison_slider = 50
 
         except Exception as error:
 
@@ -581,7 +807,7 @@ if uploaded_file is not None:
 
             st.exception(error)
 
-    # Display results outside the button condition
+    # Display generated results outside the button condition
 
     if (
         st.session_state.colorized_result is not None
@@ -596,76 +822,44 @@ if uploaded_file is not None:
         )
 
         # ======================================
-        # 13. INTERACTIVE BEFORE AND AFTER
+        # 14. PREMIUM BEFORE & AFTER SLIDER
         # ======================================
 
         st.write("")
         st.divider()
 
-        st.markdown("## ✨ See the Transformation")
+        st.markdown("## ✨ Experience the Transformation")
 
         st.caption(
-            "Move the slider to compare your original photograph "
-            "with the AI-generated colorized result."
+            "Drag the slider across the photograph to reveal "
+            "the AI-powered color restoration."
         )
 
-        comparison_position = st.slider(
-            "Move to compare",
-            min_value=0,
-            max_value=100,
-            value=50,
-            step=1,
-            key="comparison_slider"
-        )
-
-        colorized_image = Image.fromarray(
+        comparison_html = create_comparison_viewer(
+            original,
             colorized
-        ).convert("RGB")
-
-        width, height = original.size
-
-        split_position = int(
-            width * comparison_position / 100
         )
 
-        comparison = Image.new(
-            "RGB",
-            (width, height)
+        comparison_height = min(
+            750,
+            max(
+                300,
+                int(700 * original.height / original.width)
+            )
         )
 
-        # Original on the left
-
-        comparison.paste(
-            original.crop(
-                (0, 0, split_position, height)
-            ),
-            (0, 0)
+        components.html(
+            comparison_html,
+            height=comparison_height,
+            scrolling=False
         )
 
-        # Colorized on the right
-
-        comparison.paste(
-            colorized_image.crop(
-                (split_position, 0, width, height)
-            ),
-            (split_position, 0)
+        st.caption(
+            "← Original photograph                         AI colorized result →"
         )
-
-        st.image(
-            comparison,
-            use_container_width=True
-        )
-
-        label1, label2 = st.columns(2)
-
-        with label1:
-            st.caption("⚫ Original Photograph")
-
-        with label2:
-            st.caption("🌈 AI Colorized Result")
 
         # ======================================
-        # 14. FINAL RESULTS
+        # 15. FINAL RESULTS
         # ======================================
 
         st.divider()
@@ -693,7 +887,7 @@ if uploaded_file is not None:
             )
 
         # ======================================
-        # 15. DOWNLOAD SECTION
+        # 16. DOWNLOAD SECTION
         # ======================================
 
         st.divider()
@@ -728,7 +922,7 @@ if uploaded_file is not None:
 
 
 # ==================================================
-# 16. HOW IT WORKS
+# 17. HOW IT WORKS
 # ==================================================
 
 st.write("")
@@ -780,7 +974,7 @@ with f3:
 
 
 # ==================================================
-# 17. TECHNOLOGY SECTION
+# 18. TECHNOLOGY SECTION
 # ==================================================
 
 st.write("")
@@ -816,7 +1010,7 @@ with t4:
 
 
 # ==================================================
-# 18. FOOTER
+# 19. FOOTER
 # ==================================================
 
 st.write("")
