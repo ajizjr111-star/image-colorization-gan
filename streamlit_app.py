@@ -236,8 +236,6 @@ def colorize_image(image, generator, device):
 
     original_height, original_width = L.shape
 
-    # Preserve original aspect ratio
-
     scale = min(
         IMAGE_SIZE / original_width,
         IMAGE_SIZE / original_height
@@ -259,8 +257,6 @@ def colorize_image(image, generator, device):
         interpolation=cv2.INTER_AREA
     )
 
-    # Create padded input
-
     input_L = np.zeros(
         (IMAGE_SIZE, IMAGE_SIZE),
         dtype=np.float32
@@ -274,15 +270,11 @@ def colorize_image(image, generator, device):
         left:left + new_width
     ] = resized_L.astype(np.float32)
 
-    # Normalize L channel
-
     input_L = (input_L / 127.5) - 1.0
 
     input_tensor = torch.from_numpy(
         input_L
     ).unsqueeze(0).unsqueeze(0).to(device)
-
-    # Predict AB channels
 
     with torch.no_grad():
         predicted_AB = generator(input_tensor)
@@ -292,8 +284,6 @@ def colorize_image(image, generator, device):
         .cpu()
         .numpy()
     )
-
-    # Remove padding
 
     predicted_AB = predicted_AB[
         :,
@@ -306,21 +296,15 @@ def colorize_image(image, generator, device):
         (1, 2, 0)
     )
 
-    # Restore original dimensions
-
     predicted_AB = cv2.resize(
         predicted_AB,
         (original_width, original_height),
         interpolation=cv2.INTER_CUBIC
     )
 
-    # Denormalize AB channels
-
     predicted_AB = predicted_AB * 128.0 + 128.0
 
     original_AB = lab[:, :, 1:3].astype(np.float32)
-
-    # Blend predicted and original colors
 
     blended_AB = (
         COLOR_STRENGTH * predicted_AB
@@ -333,8 +317,6 @@ def colorize_image(image, generator, device):
         255
     )
 
-    # Reconstruct LAB image
-
     output_LAB = np.zeros_like(lab)
 
     output_LAB[:, :, 0] = L
@@ -343,14 +325,10 @@ def colorize_image(image, generator, device):
         blended_AB.astype(np.uint8)
     )
 
-    # Convert LAB to RGB
-
     colorized = cv2.cvtColor(
         output_LAB,
         cv2.COLOR_LAB2RGB
     )
-
-    # Sharpen result
 
     sharpened = Image.fromarray(
         colorized
@@ -395,7 +373,7 @@ def create_comparison_viewer(original, colorized):
 
     width, height = original.size
 
-    comparison_html = f"""
+    return f"""
     <!DOCTYPE html>
     <html>
     <head>
@@ -531,7 +509,7 @@ def create_comparison_viewer(original, colorized):
 
     <body>
 
-    <div class="comparison-container" id="comparison">
+    <div class="comparison-container">
 
         <img
             src="data:image/png;base64,{original_base64}"
@@ -600,8 +578,6 @@ def create_comparison_viewer(original, colorized):
     </html>
     """
 
-    return comparison_html
-
 
 # ==================================================
 # 9. NAVIGATION BAR
@@ -627,8 +603,6 @@ with st.container(border=True):
     st.write("")
 
     st.markdown("✦ POWERED BY GENERATIVE AI")
-
-    st.markdown("")
 
     st.markdown(
         "<h1 style='text-align:center;font-size:clamp(38px,6vw,68px);'>Bring Memories<br>Back to Life.</h1>",
@@ -734,8 +708,6 @@ if uploaded_file is not None:
         io.BytesIO(image_bytes)
     ).convert("RGB")
 
-    # Clear previous results for a new image
-
     if st.session_state.processed_image_id != image_id:
 
         st.session_state.colorized_result = None
@@ -770,7 +742,9 @@ if uploaded_file is not None:
             "Your image is ready for AI processing."
         )
 
-    # Generate button
+    # ==============================================
+    # 14. GENERATE COLORIZED IMAGE
+    # ==============================================
 
     if st.button(
         "✨ Generate Colorized Image",
@@ -779,27 +753,58 @@ if uploaded_file is not None:
         key="generate_button"
     ):
 
+        status = st.status(
+            "Initializing ColorizeAI...",
+            expanded=True
+        )
+
         try:
 
-            with st.spinner(
-                "AI is bringing your photograph to life..."
-            ):
+            status.write(
+                "🔄 Loading the trained GAN model..."
+            )
 
-                generator, device = load_generator()
+            generator, device = load_generator()
 
-                colorized, sharpened = colorize_image(
-                    original,
-                    generator,
-                    device
-                )
+            status.update(
+                label="AI model loaded successfully!",
+                state="running"
+            )
 
-                # Save generated images
+            status.write(
+                "🔍 Analyzing your photograph..."
+            )
 
-                st.session_state.colorized_result = colorized
-                st.session_state.sharpened_result = sharpened
-                st.session_state.processed_image_id = image_id
+            status.write(
+                "🎨 Generating predicted color channels..."
+            )
+
+            colorized, sharpened = colorize_image(
+                original,
+                generator,
+                device
+            )
+
+            status.write(
+                "✨ Completing image restoration..."
+            )
+
+            st.session_state.colorized_result = colorized
+            st.session_state.sharpened_result = sharpened
+            st.session_state.processed_image_id = image_id
+
+            status.update(
+                label="Your photograph has been restored!",
+                state="complete",
+                expanded=False
+            )
 
         except Exception as error:
+
+            status.update(
+                label="Colorization failed",
+                state="error"
+            )
 
             st.error(
                 f"Colorization failed: {error}"
@@ -807,7 +812,9 @@ if uploaded_file is not None:
 
             st.exception(error)
 
-    # Display generated results outside the button condition
+    # ==============================================
+    # 15. DISPLAY PERSISTENT RESULTS
+    # ==============================================
 
     if (
         st.session_state.colorized_result is not None
@@ -821,9 +828,9 @@ if uploaded_file is not None:
             "Your photograph has been colorized successfully!"
         )
 
-        # ======================================
-        # 14. PREMIUM BEFORE & AFTER SLIDER
-        # ======================================
+        # ==========================================
+        # 16. PREMIUM BEFORE & AFTER COMPARISON
+        # ==========================================
 
         st.write("")
         st.divider()
@@ -858,9 +865,9 @@ if uploaded_file is not None:
             "← Original photograph                         AI colorized result →"
         )
 
-        # ======================================
-        # 15. FINAL RESULTS
-        # ======================================
+        # ==========================================
+        # 17. FINAL RESULTS
+        # ==========================================
 
         st.divider()
 
@@ -886,9 +893,9 @@ if uploaded_file is not None:
                 use_container_width=True
             )
 
-        # ======================================
-        # 16. DOWNLOAD SECTION
-        # ======================================
+        # ==========================================
+        # 18. DOWNLOAD SECTION
+        # ==========================================
 
         st.divider()
 
@@ -922,7 +929,7 @@ if uploaded_file is not None:
 
 
 # ==================================================
-# 17. HOW IT WORKS
+# 19. HOW IT WORKS
 # ==================================================
 
 st.write("")
@@ -974,7 +981,7 @@ with f3:
 
 
 # ==================================================
-# 18. TECHNOLOGY SECTION
+# 20. TECHNOLOGY SECTION
 # ==================================================
 
 st.write("")
@@ -1010,7 +1017,7 @@ with t4:
 
 
 # ==================================================
-# 19. FOOTER
+# 21. FOOTER
 # ==================================================
 
 st.write("")
